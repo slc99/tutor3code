@@ -264,6 +264,7 @@ import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
 } from "./CommandPaletteThreadItems";
+import { usePaletteFilter } from "../panes/usePaletteFilter";
 import { useCommandPaletteSettingsItems } from "./CommandPaletteSettingsItems";
 import { useCommandPaletteThemeItems } from "./CommandPaletteThemeItems";
 import {
@@ -1084,12 +1085,16 @@ function OpenCommandPaletteDialog(props: {
     now: searchNow,
     isSearchPending: isThreadSearchPending,
     isSearchFailed: isThreadSearchFailed,
-  } = useCommandPaletteThreadItems({
-    activeThread: activeThread ?? null,
-    threadSearchQuery,
-    hasInteractedWithResults:
-      threadSearchQuery.length > 0 && interactedSearchQuery === threadSearchQuery,
-  });
+    paletteFilter,
+  } = usePaletteFilter(
+    useCommandPaletteThreadItems({
+      activeThread: activeThread ?? null,
+      threadSearchQuery,
+      hasInteractedWithResults:
+        threadSearchQuery.length > 0 && interactedSearchQuery === threadSearchQuery,
+    }),
+    { available: paletteMode === "root", projectGroups },
+  );
   // Recent means used recently: written in or opened, whichever is later. The
   // open thread would always lead that list, so it is left out.
   const activeThreadValue = activeThread
@@ -2034,7 +2039,7 @@ function OpenCommandPaletteDialog(props: {
             },
           }
         : {}),
-      projectSearchItems: projectSearchItems,
+      projectSearchItems: paletteFilter.narrow(projectSearchItems),
       settingsSearchItems,
       threadSearchItems:
         isLinkedThreadSearch && linkedThreadSearch?.linkedThreads
@@ -3411,7 +3416,7 @@ function OpenCommandPaletteDialog(props: {
       autoHighlight={autoHighlightsFirstRow ? "always" : false}
       footerActionLabel={footerActionLabel}
       footerTrailing={footerTrailing}
-      inputAccessory={inputAccessory}
+      inputAccessory={inputAccessory ?? paletteFilter.accessory}
       inputProps={{
         className:
           hasHighlightedNewProjectItem || workspaceFolder !== null
@@ -3442,7 +3447,10 @@ function OpenCommandPaletteDialog(props: {
           : isBrowsing
             ? { startAddon: workspaceFolder === null ? <FolderPlusIcon /> : <FolderIcon /> }
             : {}),
-        onKeyDown: handleKeyDown,
+        onKeyDown: (event) => {
+          if (!paletteFilter.takeKey(event)) handleKeyDown(event);
+        },
+        ...paletteFilter.inputProps,
       }}
       mode="none"
       items={resultRows.itemValues}

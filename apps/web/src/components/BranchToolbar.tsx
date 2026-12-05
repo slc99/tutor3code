@@ -10,6 +10,7 @@ import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-action
 import { readLocalApi } from "../localApi";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { ComposerContextLabel } from "./ComposerContextLabel";
+import { PullRequestChip } from "../panes/PullRequestChip";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -908,6 +909,7 @@ export const BranchToolbar = memo(function BranchToolbar({
         />
       )}
       {trailing}
+      <PullRequestChip environmentId={environmentId} threadId={threadId} />
     </ComposerSurface.ContextStrip>
   );
 });

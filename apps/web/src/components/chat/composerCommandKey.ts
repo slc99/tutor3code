@@ -20,6 +20,7 @@ import {
 import { promptSuggestionToAccept } from "./usePromptSuggestion";
 import { type EnvironmentContextRecord, type ThreadContextRecord } from "@t3tools/contracts";
 import { composerTargetKey } from "../../composerDraftStore";
+import { resumePromptHistoryPosition } from "../../panes/promptHistoryMemory";
 import {
   type ComposerListEdit,
   listContinuationForEnter,
@@ -157,10 +158,12 @@ export function composerCommandKeyHandler(input: {
     if (!canRecallPromptHistory(promptHistoryTargetKey, edge)) return false;
     const currentPrompt = promptRef.current;
     const recalled = promptHistoryPositionRef.current;
-    const position =
+    const position = resumePromptHistoryPosition(
       recalled?.targetKey === promptHistoryTargetKey && recalled.position.recalled === currentPrompt
         ? recalled.position
-        : null;
+        : null,
+      currentPrompt,
+    );
     if (position === null && currentPrompt.length > 0) return false;
 
     if (direction === "forward") {

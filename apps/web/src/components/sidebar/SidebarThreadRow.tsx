@@ -94,6 +94,7 @@ import {
 } from "../../state/session";
 import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
+import { ThreadCiStatus } from "../../panes/ThreadCiStatus";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
@@ -1608,7 +1609,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "subagents":
         return subagentsBadge;
       case "pullRequest":
-        return prBadge;
+        return prBadge ? (
+          <>
+            {prBadge}
+            <ThreadCiStatus thread={thread} />
+          </>
+        ) : null;
       case "issues":
         return issueBadge;
       case "agents":

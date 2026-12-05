@@ -46,6 +46,12 @@ import {
 import { isElectron } from "../../env";
 import { useOpenInPreferredEditor } from "../../editorPreferences";
 import { formatShortcutKeyParts, formatShortcutLabel } from "../../keybindings";
+import { paneKeybindingTargets, withoutDeadPaneChords } from "../../panes/paneKeybindings";
+import {
+  removePaneKeyLocally,
+  savePaneKeyLocally,
+  usePaneLocalKeys,
+} from "../../panes/paneLocalKeys";
 import { cn } from "../../lib/utils";
 import { serverEnvironment } from "../../state/server";
 import { useSettingsScope } from "./SettingsScopeContext";
@@ -1507,7 +1513,9 @@ function keybindingAnchorIds(rows: ReturnType<typeof buildKeybindingRows>) {
 function useKeybindingCatalog() {
   const sendShortcut = useClientSettings((settings) => settings.sendShortcut);
   const serverKeybindings = useSettingsScope().environment?.serverConfig?.keybindings;
-  const merged = mergeWithDefaultKeybindings(serverKeybindings ?? []);
+  const merged = withoutDeadPaneChords(
+    mergeWithDefaultKeybindings(usePaneLocalKeys(serverKeybindings ?? [])),
+  );
   const m = useMessages();
   return {
     commandOptions: buildKeybindingCommandOptions(merged, m),
@@ -1600,9 +1608,10 @@ export function KeybindingsSettingsPanel() {
       ...(input.when?.trim() ? { when: input.when.trim() } : {}),
       ...(input.replace ? { replace: input.replace } : {}),
     };
+    savePaneKeyLocally(primaryEnvironment.serverConfig?.keybindings, payload);
     void (async () => {
       const results = await Promise.all(
-        connectedEnvironments.map((target) =>
+        paneKeybindingTargets(input.command, connectedEnvironments).map((target) =>
           upsertKeybinding({ environmentId: target.environmentId, input: payload }),
         ),
       );
@@ -1635,9 +1644,10 @@ export function KeybindingsSettingsPanel() {
     )
       return;
     setSavingCommand(row.command);
+    removePaneKeyLocally(primaryEnvironment.serverConfig?.keybindings, rowKeybindingTarget(row));
     void (async () => {
       const results = await Promise.all(
-        connectedEnvironments.map((target) =>
+        paneKeybindingTargets(row.command, connectedEnvironments).map((target) =>
           removeKeybindingMutation({
             environmentId: target.environmentId,
             input: rowKeybindingTarget(row),

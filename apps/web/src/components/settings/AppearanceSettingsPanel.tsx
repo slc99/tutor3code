@@ -37,7 +37,9 @@ import { useSearchableSetting } from "./settingsSearch";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { PanelAnimationsPreview } from "./PanelAnimationsPreview";
 import { TypographySection } from "./TypographySettings";
+import { ForkSettingsSection } from "../../panes/ForkSettingsSection";
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
+import { PaneDensitySettingsRows } from "../../panes/PaneDensitySettings";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
 
 const ENVIRONMENT_IDENTIFICATION_LABELS: Record<EnvironmentIdentificationMode, string> = {
@@ -342,6 +344,7 @@ export function AppearanceSettingsPanel() {
             </div>
           }
         />
+        <PaneDensitySettingsRows />
         <ThreadDetailsItemsRow />
         <SidebarRowLayoutRow />
         <SettingsRow
@@ -533,6 +536,8 @@ export function AppearanceSettingsPanel() {
           />
         </AdvancedSettings>
       </SettingsSection>
+
+      <ForkSettingsSection />
 
       <TypographySection />
     </SettingsPageContainer>
