@@ -102,6 +102,7 @@ import {
 } from "./TimelineUserMessageRow.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { withoutSteerNote } from "../../panes/steerNote";
+import { usePageLinkTitles, withPageLinkTitles } from "../../panes/pageLinkTitles";
 
 // Drawn inside the media so dark screenshots keep an edge on the dark background.
 const MEDIA_EDGE_CLASS_NAME =
@@ -1345,12 +1346,13 @@ const UserMessageBody = memo(function UserMessageBody(props: {
   markdownCwd: string | undefined;
 }) {
   const ctx = use(TimelineRowCtx);
+  const pageTitles = usePageLinkTitles(ctx.threadRef ?? null);
   if (props.text.length === 0) {
     return null;
   }
   return (
     <ChatMarkdown
-      text={props.text}
+      text={withPageLinkTitles(props.text, pageTitles)}
       cwd={props.markdownCwd}
       threadRef={ctx.threadRef ?? undefined}
       skills={props.skills}

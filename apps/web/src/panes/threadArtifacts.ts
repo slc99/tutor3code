@@ -25,7 +25,8 @@ const ARTIFACT_TOOLS: ReadonlySet<string> = new Set([
 // Actions of the Artifact tool that name no page of the thread's own work.
 const SKIPPED_ACTIONS: ReadonlySet<string> = new Set(["list", "quickstart", "read", "open"]);
 const MAX_FETCH_CANDIDATES = 10;
-const TEXT_MENTION = {};
+// A Markdown link whose text is a page title: `[title](https://...)`.
+const MARKDOWN_LINK = /\[((?:\\.|[^\]\\\n])+)\]\((https:\/\/[^)\s]+)\)/g;
 
 /** One artifact that the thread's items name, at the position of its newest mention. */
 export interface ThreadArtifactRef {
@@ -90,6 +91,23 @@ function artifactUrlKey(raw: string): string | null {
   return isClaudeArtifactUrl(url) ? url : null;
 }
 
+/** The page URL without hash, query and trailing slash. Null for a URL that is no Grippy Page. */
+export function pageUrlKey(raw: string): string | null {
+  const url = artifactUrlKey(raw);
+  return url !== null && PAGE_HOST.test(new URL(url).hostname) ? url : null;
+}
+
+/** The titles that `[title](url)` links of agent text give pages, by page URL. */
+function markdownPageTitles(text: string): ReadonlyMap<string, string> {
+  const titles = new Map<string, string>();
+  for (const match of text.matchAll(MARKDOWN_LINK)) {
+    const url = pageUrlKey(match[2]!);
+    const title = nonEmptyString(match[1]!.replace(/\\(.)/g, "$1"));
+    if (url !== null && title !== undefined && !URL.canParse(title)) titles.set(url, title);
+  }
+  return titles;
+}
+
 function artifactIdOf(url: string): string {
   return url.slice(url.lastIndexOf("/") + 1);
 }
@@ -134,12 +152,16 @@ export function collectThreadArtifacts(
   const mention = (
     raw: string,
     position: number,
-    detail: { readonly title?: string | undefined; readonly description?: string | undefined },
+    detail: {
+      readonly title?: string | undefined;
+      readonly description?: string | undefined;
+      readonly fromText?: boolean;
+    },
   ) => {
     const url = artifactUrlKey(raw);
     if (url === null) return;
     // Agent text names a page it deleted in its report. Only a later tool call brings it back.
-    if (detail === TEXT_MENTION && removedAt.has(url)) return;
+    if (detail.fromText === true && removedAt.has(url)) return;
     const previous = refs.get(url);
     const title = detail.title ?? previous?.title;
     const description = detail.description ?? previous?.description;
@@ -176,8 +198,11 @@ export function collectThreadArtifacts(
     const { item, position } = row;
     if (item.type === "assistant_message" || item.type === "subagent") {
       const text = item.type === "assistant_message" ? item.text : item.result;
-      for (const match of text?.matchAll(ARTIFACT_TEXT_URL) ?? [])
-        mention(match[0], position, TEXT_MENTION);
+      const titles = markdownPageTitles(text ?? "");
+      for (const match of text?.matchAll(ARTIFACT_TEXT_URL) ?? []) {
+        const title = titles.get(artifactUrlKey(match[0]) ?? "");
+        mention(match[0], position, { fromText: true, title });
+      }
       continue;
     }
     if (item.type === "command_execution") {

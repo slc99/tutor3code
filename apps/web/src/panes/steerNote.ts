@@ -1,3 +1,5 @@
+import { withoutPageTitleNote } from "./pageLinkTitles";
+
 /**
  * A message sent while a turn runs steers that turn, and agents of every provider tend to drop
  * the question they were working on for the new one. The steer carries this note so the agent
@@ -15,9 +17,10 @@ export function withSteerNote(text: string, steering: boolean): string {
   return `${text}\n\n${NOTE}`;
 }
 
+/** The message without the notes that the app added on send: this one and the page title note. */
 export function withoutSteerNote<Message extends { readonly text: string }>(
   message: Message,
 ): Message {
-  if (!message.text.includes(OPEN)) return message;
-  return { ...message, text: message.text.replace(NOTE_SUFFIX, "") };
+  const text = withoutPageTitleNote(message.text.replace(NOTE_SUFFIX, ""));
+  return text === message.text ? message : { ...message, text };
 }

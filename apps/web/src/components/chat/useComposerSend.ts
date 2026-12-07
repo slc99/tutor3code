@@ -125,6 +125,7 @@ import type { SideChatMessage } from "./useSideChat";
 import { type ComposerDispatchMode } from "@t3tools/client-runtime/state/composer-dispatch";
 import { antigravityQuestionDispatchMode } from "../../panes/antigravityQuestionQueue";
 import { withSteerNote } from "../../panes/steerNote";
+import { withPageTitleNote } from "../../panes/pageLinkTitles";
 import {
   getUploadedAttachments,
   refreshExpiredAttachmentUploads,
@@ -1169,7 +1170,7 @@ export function useComposerSend(input: ComposerSendInput) {
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
       text: withSteerNote(
-        messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+        withPageTitleNote(messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),
         phase === "running" && !shouldQueueBehindActiveRun && turnDispatchMode !== "restart",
       ),
     });

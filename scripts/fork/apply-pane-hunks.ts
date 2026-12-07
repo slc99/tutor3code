@@ -1938,7 +1938,7 @@ import { withSteerNote } from "../../panes/steerNote";
 `,
       replacement: `      effort: ctxSelectedPromptEffort,
       text: withSteerNote(
-        messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+        withPageTitleNote(messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),
         phase === "running" && !shouldQueueBehindActiveRun && turnDispatchMode !== "restart",
       ),
     });
@@ -1959,6 +1959,50 @@ import { withoutSteerNote } from "../../panes/steerNote";
       anchor: `  const userMessage = resolveUserMessagePresentation(row.message);
 `,
       replacement: `  const userMessage = resolveUserMessagePresentation(withoutSteerNote(row.message));
+`,
+    },
+  ],
+  // "Page link titles": a message with a Grippy Page link asks the agent for the page title
+  // (\`panes/pageLinkTitles.ts\`), and the user bubble shows the title that the agent wrote. The
+  // send side of the note is in r26-steer-note-2, which already replaces that line.
+  "r28-page-link-titles": [
+    {
+      id: "r28-page-link-titles-1",
+      file: COMPOSER_SEND,
+      anchor: `import { withSteerNote } from "../../panes/steerNote";
+`,
+      replacement: `import { withSteerNote } from "../../panes/steerNote";
+import { withPageTitleNote } from "../../panes/pageLinkTitles";
+`,
+    },
+    {
+      id: "r28-page-link-titles-2",
+      file: TIMELINE_USER_MESSAGE_ROW,
+      anchor: `import { withoutSteerNote } from "../../panes/steerNote";
+`,
+      replacement: `import { withoutSteerNote } from "../../panes/steerNote";
+import { usePageLinkTitles, withPageLinkTitles } from "../../panes/pageLinkTitles";
+`,
+    },
+    {
+      id: "r28-page-link-titles-3",
+      file: TIMELINE_USER_MESSAGE_ROW,
+      anchor: `  const ctx = use(TimelineRowCtx);
+  if (props.text.length === 0) {
+    return null;
+  }
+  return (
+    <ChatMarkdown
+      text={props.text}
+`,
+      replacement: `  const ctx = use(TimelineRowCtx);
+  const pageTitles = usePageLinkTitles(ctx.threadRef ?? null);
+  if (props.text.length === 0) {
+    return null;
+  }
+  return (
+    <ChatMarkdown
+      text={withPageLinkTitles(props.text, pageTitles)}
 `,
     },
   ],

@@ -241,6 +241,24 @@ describe("Grippy Pages", () => {
     ]);
   });
 
+  it("takes a page title from a Markdown link in agent text", () => {
+    const rows = mergeArtifactTitles(
+      collectThreadArtifacts([
+        text(1, `See ${PAGE}.`),
+        text(
+          2,
+          `Title: [Each-Pick Timing \\[v2\\]](${PAGE}?v=2), and [${PAGE_BETA}](${PAGE_BETA}).`,
+        ),
+      ]),
+      new Map(),
+      [],
+    );
+    expect(rows.map(({ url, title }) => [url, title])).toEqual([
+      [PAGE, "Each-Pick Timing [v2]"],
+      [PAGE_BETA, "hdyylwcdtv"],
+    ]);
+  });
+
   it("drops a page that pagesDelete removed", () => {
     expect(
       urlsOf([
