@@ -108,6 +108,8 @@ export const AssetCreateUrlResult = Schema.Struct({
 export type AssetCreateUrlResult = typeof AssetCreateUrlResult.Type;
 
 export const ATTACHMENT_UPLOAD_URL_TTL_MS = 10 * 60_000;
+/** Fork: query parameter naming the byte offset of one sequential chunk sent to an upload URL. */
+export const ATTACHMENT_UPLOAD_OFFSET_PARAM = "offset";
 
 const ImageAttachmentCreateUploadUrlInput = Schema.Struct({
   type: Schema.optionalKey(Schema.Literal("image")),
@@ -142,6 +144,8 @@ export const AttachmentCreateUploadUrlResult = Schema.Struct({
     Schema.isPattern(/^\/api\/attachments\/upload\/(?!\.{1,2}$)[\w.-]+$/u),
   ),
   expiresAt: Schema.Number,
+  /** Fork: the URL also accepts the file in sequential `ATTACHMENT_UPLOAD_OFFSET_PARAM` chunks. */
+  chunked: Schema.optionalKey(Schema.Literal(true)),
 });
 export type AttachmentCreateUploadUrlResult = typeof AttachmentCreateUploadUrlResult.Type;
 

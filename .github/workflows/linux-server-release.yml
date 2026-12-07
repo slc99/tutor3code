@@ -50,8 +50,8 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter=t3... --filter=@t3tools/web... --filter=@t3tools/scripts...
-      - name: Test session bootstrap and socket activation
-        run: vp test run --maxWorkers=2 src/auth/managedJwt.test.ts src/auth/http.test.ts src/socketActivation.test.ts
+      - name: Test session bootstrap, socket activation and chunked uploads
+        run: vp test run --maxWorkers=2 src/auth/managedJwt.test.ts src/auth/http.test.ts src/socketActivation.test.ts src/assets/AttachmentUpload.test.ts src/assets/AttachmentUploadChunks.test.ts
         working-directory: apps/server
       - name: Build and smoke-test the native archive
         env:

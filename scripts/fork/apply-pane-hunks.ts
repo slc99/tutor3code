@@ -112,6 +112,13 @@ const WEB_INDEX_HTML = "apps/web/index.html";
 const WEB_INDEX_CSS = "apps/web/src/index.css";
 const APP_ROUTE_MODAL = "apps/web/src/components/AppRouteModal.tsx";
 const WEB_MANIFEST = "apps/web/public/manifest.webmanifest";
+const CONTRACTS_ASSETS = "packages/contracts/src/assets.ts";
+const CLIENT_RUNTIME_ATTACHMENTS = "packages/client-runtime/src/state/attachments.ts";
+const ATTACHMENT_UPLOAD_QUEUE = "apps/web/src/lib/attachmentUploadQueue.ts";
+const ATTACHMENT_UPLOAD_QUEUE_TEST = "apps/web/src/lib/attachmentUploadQueue.test.ts";
+const SERVER_ATTACHMENT_STORE = "apps/server/src/attachmentStore.ts";
+const SERVER_ATTACHMENT_UPLOAD = "apps/server/src/assets/AttachmentUpload.ts";
+const SERVER_HTTP = "apps/server/src/http.ts";
 
 export const HUNK_SETS: Readonly<Record<string, ReadonlyArray<Hunk>>> = {
   // The pane host takes the place of the one thread view.
@@ -2051,6 +2058,189 @@ import { usePageLinkTitles, withPageLinkTitles } from "../../panes/pageLinkTitle
       file: SIDEBAR_CHROME,
       anchor: `        "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",\n`,
       replacement: `        "relative z-10 ml-1.5 flex h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:ml-[var(--workspace-titlebar-content-left)]",\n`,
+    },
+  ],
+  // "Chunked attachment upload": a server that advertises `chunked` takes a file in sequential
+  // `?offset=` chunks (`apps/server/src/assets/AttachmentUploadChunks.ts`), and the web client
+  // sends files over 4 MiB that way (`panes/chunkedAttachmentUpload.ts`), under Vercel's body limit.
+  "r29-chunked-upload": [
+    {
+      id: "r29-chunked-upload-1",
+      file: CONTRACTS_ASSETS,
+      anchor: "export const ATTACHMENT_UPLOAD_URL_TTL_MS = 10 * 60_000;\n\n",
+      replacement:
+        'export const ATTACHMENT_UPLOAD_URL_TTL_MS = 10 * 60_000;\n/** Fork: query parameter naming the byte offset of one sequential chunk sent to an upload URL. */\nexport const ATTACHMENT_UPLOAD_OFFSET_PARAM = "offset";\n\n',
+    },
+    {
+      id: "r29-chunked-upload-2",
+      file: CONTRACTS_ASSETS,
+      anchor: "  expiresAt: Schema.Number,\n});\n",
+      replacement:
+        "  expiresAt: Schema.Number,\n  /** Fork: the URL also accepts the file in sequential `ATTACHMENT_UPLOAD_OFFSET_PARAM` chunks. */\n  chunked: Schema.optionalKey(Schema.Literal(true)),\n});\n",
+    },
+    {
+      id: "r29-chunked-upload-3",
+      file: CLIENT_RUNTIME_ATTACHMENTS,
+      anchor:
+        "  /** Sends the bytes; interrupting it aborts the transfer. */\n  readonly transport: (url: string) => Effect.Effect<void, TE>;\n}): Effect.Effect<AttachmentUploadCycleResult> {\n",
+      replacement:
+        "  /** Sends the bytes; interrupting it aborts the transfer. */\n  readonly transport: (\n    url: string,\n    minted: AttachmentCreateUploadUrlResult,\n  ) => Effect.Effect<void, TE>;\n}): Effect.Effect<AttachmentUploadCycleResult> {\n",
+    },
+    {
+      id: "r29-chunked-upload-4",
+      file: CLIENT_RUNTIME_ATTACHMENTS,
+      anchor:
+        '          }\n          return input.transport(url).pipe(\n            Effect.as<AttachmentUploadCycleResult>({ status: "uploaded", attachmentId }),\n',
+      replacement:
+        '          }\n          return input.transport(url, minted.value).pipe(\n            Effect.as<AttachmentUploadCycleResult>({ status: "uploaded", attachmentId }),\n',
+    },
+    {
+      id: "r29-chunked-upload-5",
+      file: ATTACHMENT_UPLOAD_QUEUE,
+      anchor:
+        'import type { AttachmentUploadState, ReadyAttachmentUpload } from "./attachmentUploadState";\nimport { m } from "../i18n/messages";\n',
+      replacement:
+        'import type { AttachmentUploadState, ReadyAttachmentUpload } from "./attachmentUploadState";\nimport { sendAttachmentUpload, type UploadResponse } from "../panes/chunkedAttachmentUpload";\nimport { m } from "../i18n/messages";\n',
+    },
+    {
+      id: "r29-chunked-upload-6",
+      file: ATTACHMENT_UPLOAD_QUEUE,
+      anchor:
+        '  readonly url: string;\n  readonly file: File;\n  readonly mimeType: string;\n  readonly signal: AbortSignal;\n  readonly onProgress: (progress: number) => void;\n  readonly onTransportFailure: () => void;\n}): Promise<void> {\n  const xhr = new XMLHttpRequest();\n  return new Promise<void>((resolve, reject) => {\n    xhr.open("POST", input.url, true);\n',
+      replacement:
+        '  readonly url: string;\n  readonly body: Blob;\n  readonly mimeType: string;\n  readonly signal: AbortSignal;\n  readonly onLoaded: (loadedBytes: number) => void;\n  readonly onTransportFailure: () => void;\n}): Promise<UploadResponse> {\n  const xhr = new XMLHttpRequest();\n  return new Promise<UploadResponse>((resolve, reject) => {\n    xhr.open("POST", input.url, true);\n',
+    },
+    {
+      id: "r29-chunked-upload-7",
+      file: ATTACHMENT_UPLOAD_QUEUE,
+      anchor:
+        '      if (event.lengthComputable && event.total > 0) {\n        input.onProgress(event.loaded / event.total);\n      }\n    });\n    xhr.addEventListener("load", () => {\n      if (xhr.status >= 200 && xhr.status < 300) {\n        resolve();\n      } else {\n        reject(new Error(m(msg`Upload rejected (${{ status: xhr.status }})`)));\n      }\n    });\n',
+      replacement:
+        '      if (event.lengthComputable && event.total > 0) {\n        input.onLoaded(event.loaded);\n      }\n    });\n    xhr.addEventListener("load", () => {\n      resolve({ status: xhr.status, body: xhr.responseText ?? "" });\n    });\n',
+    },
+    {
+      id: "r29-chunked-upload-8",
+      file: ATTACHMENT_UPLOAD_QUEUE,
+      anchor:
+        '    input.signal.addEventListener("abort", () => xhr.abort(), { once: true });\n    xhr.send(input.file);\n  });\n',
+      replacement:
+        '    input.signal.addEventListener("abort", () => xhr.abort(), { once: true });\n    xhr.send(input.body);\n  });\n',
+    },
+    {
+      id: "r29-chunked-upload-9",
+      file: ATTACHMENT_UPLOAD_QUEUE,
+      anchor:
+        "    },\n    transport: (url) =>\n      Effect.tryPromise({\n        try: (signal) =>\n          uploadBytes({\n            url,\n            file,\n            mimeType,\n            signal,\n            onTransportFailure: () => {\n              transportFailed = true;\n            },\n            onProgress: (progress) => {\n",
+      replacement:
+        "    },\n    transport: (url, minted) =>\n      Effect.tryPromise({\n        try: (signal) =>\n          sendAttachmentUpload({\n            url,\n            file,\n            chunked: minted.chunked === true,\n            signal,\n            send: (chunkUrl, body, onLoaded) =>\n              uploadBytes({\n                url: chunkUrl,\n                body,\n                mimeType,\n                signal,\n                onLoaded,\n                onTransportFailure: () => {\n                  transportFailed = true;\n                },\n              }),\n            rejected: (status) => new Error(m(msg`Upload rejected (${{ status }})`)),\n            onProgress: (progress) => {\n",
+    },
+    {
+      id: "r29-chunked-upload-10",
+      file: ATTACHMENT_UPLOAD_QUEUE_TEST,
+      anchor: '} from "./attachmentUploadQueue";\n\n',
+      replacement:
+        '} from "./attachmentUploadQueue";\nimport { ATTACHMENT_UPLOAD_CHUNK_BYTES } from "../panes/chunkedAttachmentUpload";\n\n',
+    },
+    {
+      id: "r29-chunked-upload-11",
+      file: ATTACHMENT_UPLOAD_QUEUE_TEST,
+      anchor: "  status = 0;\n  timeout = 0;\n",
+      replacement:
+        '  status = 0;\n  responseText = "";\n  body: Blob | null = null;\n  timeout = 0;\n',
+    },
+    {
+      id: "r29-chunked-upload-12",
+      file: ATTACHMENT_UPLOAD_QUEUE_TEST,
+      anchor: "\n  send(): void {}\n\n",
+      replacement: "\n  send(body: Blob): void {\n    this.body = body;\n  }\n\n",
+    },
+    {
+      id: "r29-chunked-upload-13",
+      file: ATTACHMENT_UPLOAD_QUEUE_TEST,
+      anchor:
+        '\n  complete(status = 204): void {\n    this.status = status;\n    this.listeners.get("load")?.();\n',
+      replacement:
+        '\n  complete(status = 204, responseText = ""): void {\n    this.status = status;\n    this.responseText = responseText;\n    this.listeners.get("load")?.();\n',
+    },
+    {
+      id: "r29-chunked-upload-14",
+      file: ATTACHMENT_UPLOAD_QUEUE_TEST,
+      anchor: "  });\n});\n",
+      replacement:
+        '  });\n\n  it.each([\n    { chunked: undefined, expected: ["pending-large"] },\n    { chunked: true, expected: ["pending-large?offset=0", "pending-large?offset=4194304"] },\n  ])(\n    "sends a large file to a server advertising chunks $chunked",\n    async ({ chunked, expected }) => {\n      mocks.runAtomCommand.mockImplementation(async (_registry, command) =>\n        command === mocks.createUploadUrl\n          ? {\n              _tag: "Success",\n              value: {\n                attachmentId: "pending-large",\n                relativeUrl: "/api/attachments/upload/pending-large",\n                expiresAt: 1,\n                ...(chunked ? { chunked } : {}),\n              },\n            }\n          : { _tag: "Success", value: undefined },\n      );\n      const bytes = new Uint8Array(ATTACHMENT_UPLOAD_CHUNK_BYTES + 3);\n      const file = new File([bytes], "large.pdf", { type: "application/pdf" });\n      const attachment: ComposerFileAttachment = {\n        ...makeFile("large"),\n        name: file.name,\n        sizeBytes: file.size,\n        file,\n      };\n      startAttachmentUpload({ environmentId: firstEnvironment, image: attachment });\n      const settled = awaitAttachmentUploads([attachment.id]);\n      for (const [index, suffix] of expected.entries()) {\n        await vi.waitFor(() => expect(TestXmlHttpRequest.requests).toHaveLength(index + 1));\n        const request = TestXmlHttpRequest.requests[index]!;\n        expect(request.url).toBe(`https://environment.test/api/attachments/upload/${suffix}`);\n        const sent = request.body!.size;\n        request.progress(sent, sent);\n        expect(readAttachmentUpload(attachment.id)).toMatchObject({\n          status: "uploading",\n          progress: (index * ATTACHMENT_UPLOAD_CHUNK_BYTES + sent) / file.size,\n        });\n        request.complete(index === expected.length - 1 ? 204 : 202, \'{"offset":4194304}\');\n      }\n      await settled;\n      expect(TestXmlHttpRequest.requests.map((request) => request.body!.size)).toEqual(\n        chunked ? [ATTACHMENT_UPLOAD_CHUNK_BYTES, 3] : [file.size],\n      );\n      expect(readAttachmentUpload(attachment.id)).toMatchObject({\n        status: "ready",\n        attachmentId: "pending-large",\n      });\n    },\n  );\n});\n',
+    },
+    {
+      id: "r29-chunked-upload-15",
+      file: SERVER_ATTACHMENT_STORE,
+      anchor: '\nimport type { ChatAttachment } from "@t3tools/contracts";\nimport {\n',
+      replacement:
+        '\nimport { ATTACHMENT_UPLOAD_URL_TTL_MS, type ChatAttachment } from "@t3tools/contracts";\nimport {\n',
+    },
+    {
+      id: "r29-chunked-upload-16",
+      file: SERVER_ATTACHMENT_STORE,
+      anchor: "const PARTIAL_UPLOAD_MAX_AGE_MS = 60 * 60 * 1000;\n\n",
+      replacement:
+        'const PARTIAL_UPLOAD_MAX_AGE_MS = 60 * 60 * 1000;\n/** Fork: `<attachmentId>` + this holds a chunked upload\'s bytes so far. */\nexport const CHUNKED_UPLOAD_SUFFIX = ".chunked.part";\n\n',
+    },
+    {
+      id: "r29-chunked-upload-17",
+      file: SERVER_ATTACHMENT_STORE,
+      anchor:
+        "    try {\n      const maxAgeMs = isPartial ? PARTIAL_UPLOAD_MAX_AGE_MS : PENDING_ATTACHMENT_MAX_AGE_MS;\n      if (input.nowMs - NodeFS.statSync(resolved).mtimeMs > maxAgeMs) {\n",
+      replacement:
+        "    try {\n      // Each chunk refreshes the mtime, so one idle longer than the URL's TTL can no longer finish.\n      const maxAgeMs = entry.endsWith(CHUNKED_UPLOAD_SUFFIX)\n        ? ATTACHMENT_UPLOAD_URL_TTL_MS\n        : isPartial\n          ? PARTIAL_UPLOAD_MAX_AGE_MS\n          : PENDING_ATTACHMENT_MAX_AGE_MS;\n      if (input.nowMs - NodeFS.statSync(resolved).mtimeMs > maxAgeMs) {\n",
+    },
+    {
+      id: "r29-chunked-upload-18",
+      file: SERVER_ATTACHMENT_UPLOAD,
+      anchor: "  attachmentFileExtension,\n  createPendingAttachmentId,\n",
+      replacement:
+        "  attachmentFileExtension,\n  CHUNKED_UPLOAD_SUFFIX,\n  createPendingAttachmentId,\n",
+    },
+    {
+      id: "r29-chunked-upload-19",
+      file: SERVER_ATTACHMENT_UPLOAD,
+      anchor: "    expiresAt,\n  };\n",
+      replacement: "    expiresAt,\n    chunked: true as const,\n  };\n",
+    },
+    {
+      id: "r29-chunked-upload-20",
+      file: SERVER_ATTACHMENT_UPLOAD,
+      anchor:
+        "  const config = yield* ServerConfig.ServerConfig;\n  const attachmentPath = resolveAttachmentPathById({\n",
+      replacement:
+        "  const config = yield* ServerConfig.ServerConfig;\n  const fileSystem = yield* FileSystem.FileSystem;\n  const chunkedPath = resolveAttachmentRelativePath({\n    attachmentsDir: config.attachmentsDir,\n    relativePath: `${attachmentId}${CHUNKED_UPLOAD_SUFFIX}`,\n  });\n  if (chunkedPath) {\n    yield* fileSystem.remove(chunkedPath, { force: true }).pipe(Effect.ignore);\n  }\n  const attachmentPath = resolveAttachmentPathById({\n",
+    },
+    {
+      id: "r29-chunked-upload-21",
+      file: SERVER_ATTACHMENT_UPLOAD,
+      anchor:
+        "  }\n\n  const fileSystem = yield* FileSystem.FileSystem;\n  yield* fileSystem.remove(attachmentPath, { force: true }).pipe(Effect.orElseSucceed(() => {}));\n  yield* fileSystem.remove(`${attachmentPath}.txt`, { force: true }).pipe(Effect.ignore);\n",
+      replacement:
+        "  }\n\n  yield* fileSystem.remove(attachmentPath, { force: true }).pipe(Effect.orElseSucceed(() => {}));\n  yield* fileSystem.remove(`${attachmentPath}.txt`, { force: true }).pipe(Effect.ignore);\n",
+    },
+    {
+      id: "r29-chunked-upload-22",
+      file: SERVER_HTTP,
+      anchor: "import {\n  AuthOrchestrationOperateScope,\n",
+      replacement:
+        "import {\n  ATTACHMENT_UPLOAD_OFFSET_PARAM,\n  AuthOrchestrationOperateScope,\n",
+    },
+    {
+      id: "r29-chunked-upload-23",
+      file: SERVER_HTTP,
+      anchor:
+        '} from "./assets/AttachmentUpload.ts";\nimport * as BrowserTraceCollector from "./observability/BrowserTraceCollector.ts";\n',
+      replacement:
+        '} from "./assets/AttachmentUpload.ts";\nimport { storeAttachmentUploadChunk } from "./assets/AttachmentUploadChunks.ts";\nimport * as BrowserTraceCollector from "./observability/BrowserTraceCollector.ts";\n',
+    },
+    {
+      id: "r29-chunked-upload-24",
+      file: SERVER_HTTP,
+      anchor: '\n    const contentLengthHeader = request.headers["content-length"];\n',
+      replacement:
+        '\n    const chunkOffset = url.value.searchParams.get(ATTACHMENT_UPLOAD_OFFSET_PARAM);\n    if (chunkOffset !== null) {\n      const chunkPull = yield* Stream.toPull(request.stream);\n      const chunk = yield* storeAttachmentUploadChunk(\n        claims,\n        chunkOffset,\n        Stream.fromPull(Effect.succeed(chunkPull)),\n      );\n      return chunk.status === 204\n        ? HttpServerResponse.empty({ status: 204 })\n        : HttpServerResponse.jsonUnsafe(\n            { offset: chunk.offset, error: chunk.error },\n            { status: chunk.status },\n          );\n    }\n\n    const contentLengthHeader = request.headers["content-length"];\n',
     },
   ],
 };
