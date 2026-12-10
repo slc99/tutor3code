@@ -1,0 +1,83 @@
+/*
+ * The color of a category: `--category-color` is set on each mark, on each tab and on each pane
+ * (`categoryStyle`). The ring of the focused pane is in panes.css. Unlayered, as that file is.
+ */
+[data-category-square] {
+  background: var(--category-color);
+}
+
+/* The header of a chat: "category / thread name", with focus and without it. */
+[data-splitpane-cell] [data-chat-header] nav :is(li, h2, button) {
+  color: var(--category-color);
+}
+
+/* In a narrow pane the name of the category gives its room to the title, and its square stays. */
+[data-splitpane-cell] [data-chat-header] nav li[aria-current] {
+  flex: 1 1 auto;
+}
+[data-splitpane-cell] [data-chat-header] nav li:has([data-category-breadcrumb]) {
+  flex-shrink: 99;
+  min-width: 0.625rem;
+}
+
+/* The veil of a pane without focus leaves its header in full color. */
+[data-splitpane-root][data-fade-panes]
+  [data-splitpane-cell][data-pane-faded="true"]
+  [data-chat-header]
+  nav {
+  position: relative;
+  z-index: 101;
+}
+
+/* The line in the color of the category under the tab. */
+[data-pane-tab] [data-tab-category] {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 2px;
+  background: var(--category-color);
+  opacity: 0.55;
+}
+[data-pane-tab][data-active-tab="true"] [data-tab-category] {
+  height: 3px;
+  opacity: 1;
+}
+
+/*
+ * A row of the sidebar: a line in the color of its category along the left edge. The button is
+ * wider than the line, so it is easy to press.
+ */
+[data-category-mark] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 0.625rem;
+  cursor: pointer;
+}
+[data-category-mark]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--category-color);
+}
+/* Misc is no category, so its line is faint. */
+[data-category-mark="misc"]::before {
+  opacity: 0.35;
+}
+[data-category-mark]:hover::before {
+  width: 6px;
+}
+/* A search result is the box of its line. The other rows are already. */
+[role="option"]:has(> [data-category-mark]) {
+  position: relative;
+}
+/* A settled row: stock wraps the icon, fades it and takes its color. Here only the line fades. */
+.grayscale:has(> [data-category-mark]),
+[data-testid="sidebar-row-slim"] span:has(> [data-category-mark]) {
+  display: contents;
+}
+[data-testid="sidebar-row-slim"] [data-category-mark]::before {
+  opacity: 0.5;
+}

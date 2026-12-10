@@ -1,0 +1,36 @@
+/*
+ * The readouts share one line, as in the user's tmux bar: "CPU07%, Mem09% | 3d95% | 4:05 PM".
+ * Each part has a bar before it, and the box cuts off the bar at the start of a line, so a part
+ * that wraps in a narrow sidebar starts with no bar.
+ */
+[data-sidebar-status] {
+  --status-bar-room: 0.5rem;
+  container-type: inline-size;
+  overflow: clip;
+}
+[data-sidebar-status]:has(> :empty) {
+  display: none;
+}
+[data-sidebar-status] > div {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline-start: calc(-1 * var(--status-bar-room));
+  /* The line fits the stock sidebar of 256px, and takes the stock size in a wider one. */
+  font-size: clamp(0.6rem, 4.1cqi, 0.6875rem);
+  line-height: 1rem;
+}
+[data-sidebar-status] :is([data-environment-resources], [data-sidebar-usage-trigger], time) {
+  position: relative;
+  padding-inline-start: var(--status-bar-room);
+  font-size: inherit;
+  line-height: inherit;
+}
+[data-sidebar-status]
+  :is([data-environment-resources], [data-sidebar-usage-trigger], time)::before {
+  content: "|";
+  position: absolute;
+  inset-inline-start: 0;
+  width: var(--status-bar-room);
+  text-align: center;
+  color: var(--muted-foreground);
+}
