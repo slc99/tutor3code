@@ -21,6 +21,7 @@ import { useThreadPreviewState } from "~/previewStateStore";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import type { ChatCanvasPreview } from "../chat/chatCanvasLayout";
 import { deviceScreenKey, deviceStreamScreenAtom } from "../device/deviceStreamScreen";
+import { usePaneDeviceViewScope } from "../../panes/paneContext";
 import {
   resolveDeviceMiniPlayerSourceSize,
   resolvePreviewMiniPlayerSourceSize,
@@ -55,8 +56,9 @@ export const streamedSourceKey = (threadRef: ScopedThreadRef, sourceKey: string)
 export const miniPlayerDeviceViewId = (
   threadRef: ScopedThreadRef,
   source: Extract<PreviewMiniPlayerSource, { kind: "device" }>,
+  paneScope = "",
 ) =>
-  `preview-mini-player\u0000${deviceScreenKey(threadRef.environmentId, source.hostId, source.deviceId)}`;
+  `preview-mini-player\u0000${paneScope}${deviceScreenKey(threadRef.environmentId, source.hostId, source.deviceId)}`;
 
 export function useBrowserMiniPlayerSource(
   threadRef: ScopedThreadRef | null,
@@ -108,9 +110,10 @@ export function useThreadPreviewCanvasSource(
     source?.kind === "browser" ? source.tabId : null,
   );
   const sourceKey = source ? previewMiniPlayerSourceKey(source) : null;
+  const paneScope = usePaneDeviceViewScope();
   const screen = useAtomValue(
     threadRef && source?.kind === "device"
-      ? deviceStreamScreenAtom(miniPlayerDeviceViewId(threadRef, source))
+      ? deviceStreamScreenAtom(miniPlayerDeviceViewId(threadRef, source, paneScope))
       : NO_DEVICE_SCREEN_ATOM,
   );
   const heldSource = useHeldSourceSize((state) =>

@@ -46,10 +46,12 @@ import { useRightPanelStore } from "~/rightPanelStore";
 import { useDeviceState } from "~/state/device";
 
 import { deviceStreamScreenAtom } from "../device/deviceStreamScreen";
+import { usePaneDeviceViewScope } from "../../panes/paneContext";
 import { DeviceStreamView } from "../device/DeviceStreamView";
 import { previewBridge } from "./previewBridge";
 import { PreviewUnreachable } from "./PreviewUnreachable";
 import { showPreviewPopup } from "./showPreviewPopup";
+import { FloatingPreviewExtras } from "../../panes/FloatingPreviewExtras";
 import {
   type PreviewMiniPlayerGesture,
   settlePreviewMiniPlayerResize,
@@ -269,7 +271,7 @@ function DeviceMiniPlayer({
 }: Props & { readonly source: Extract<PreviewMiniPlayerSource, { kind: "device" }> }) {
   const gt = useGT();
   const { state: deviceState } = useDeviceState(threadRef.environmentId);
-  const viewId = miniPlayerDeviceViewId(threadRef, source);
+  const viewId = miniPlayerDeviceViewId(threadRef, source, usePaneDeviceViewScope());
   const screen = useAtomValue(deviceStreamScreenAtom(viewId));
   const sourceSize = resolveDeviceMiniPlayerSourceSize(source.platform, screen);
   const device = deviceState.devices.find(
@@ -549,6 +551,7 @@ function MiniPlayerShell({
                 <PanelRightIcon />
               </SharedTooltipTrigger>
               {pillActions}
+              <FloatingPreviewExtras threadRef={threadRef} miniPlayer={miniPlayer} />
               <SharedTooltipTrigger
                 render={
                   <Button

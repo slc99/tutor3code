@@ -27,6 +27,8 @@ import {
   connectionAtomRuntime,
   WEB_SERVER_CONFIG_SUBSCRIPTION_OPTIONS,
 } from "../connection/runtime";
+import { withPaneKeybindings } from "../panes/paneKeybindings";
+import { paneLocalKeysAtom, withPaneLocalKeys } from "../panes/paneLocalKeys";
 import { environmentAtomList } from "./environmentAtomList";
 import { primaryEnvironmentIdAtom, localEnvironmentIdAtom } from "./primaryEnvironment";
 import { environmentSession } from "./session";
@@ -141,7 +143,9 @@ export function createShortcutKeybindingsAtom(input: {
     return environments.find(isConnectedWithConfig)?.serverConfig?.keybindings ?? null;
   });
   return Atom.make((get): ServerConfig["keybindings"] =>
-    mergeWithDefaultKeybindings(get(customAtom) ?? []),
+    withPaneKeybindings(
+      mergeWithDefaultKeybindings(withPaneLocalKeys(get(customAtom) ?? [], get(paneLocalKeysAtom))),
+    ),
   );
 }
 

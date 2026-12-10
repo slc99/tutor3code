@@ -129,7 +129,10 @@ import { resolvePullRequestState } from "./pullRequest/pullRequestPresentation";
 import { resolvePullRequestReferenceHost } from "./pullRequest/pullRequestDetail.logic";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
+import { panelTabLeftPanel, usePanelTabDragId } from "../panes/panelTabDrag";
 import { surfaceShortcutKey } from "~/lib/surfaceShortcutKey";
+import { usePanePassive } from "../panes/paneContext";
+import { isInPassivePane } from "../panes/paneDom";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 
 export interface RightPanelTabsHandle {
@@ -468,10 +471,11 @@ function RightPanelEmptyState(props: {
   const highlightIndex =
     availableActions.length === 0 ? -1 : Math.min(highlight, availableActions.length - 1);
 
+  const panePassive = usePanePassive();
   const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
     if (!props.open) return;
     const action = surfaceShortcutActionForKey(availableActions, event);
-    if (!action) return;
+    if (!action || panePassive) return;
     if (document.querySelector(LAUNCHER_SHORTCUT_BLOCKING_LAYERS)) return;
     const target = event.composedPath()[0] ?? event.target;
     if (target instanceof Element && surfaceShortcutTargetsTypingContext(target)) return;
@@ -980,7 +984,7 @@ function SortableTabList(props: {
     selectedIds.length,
   );
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!mounted.current || !over) return;
+    if (!mounted.current || panelTabLeftPanel() || !over) return;
     const activeId = String(active.id);
     const targetId = String(over.id);
     const movingIds = selectedIds.includes(activeId) ? selectedIds : [activeId];
@@ -1055,6 +1059,7 @@ function RightPanelTab(
     onStartRename,
     onFinishRename,
   } = props;
+  const panelTabDragId = usePanelTabDragId(surface);
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: surface.id,
     disabled: props.dragDisabled,
@@ -1197,6 +1202,7 @@ function RightPanelTab(
   return (
     <div
       data-active-tab={props.active}
+      data-right-panel-surface={panelTabDragId}
       data-selected-tab={props.selected || undefined}
       onClick={(event) => {
         if (event.target === event.currentTarget) onActivate(surface, event.shiftKey);
@@ -1384,7 +1390,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   const addSurfaceMenuBlocked = () =>
     !addSurfaceMenuOpen && document.querySelector(LAUNCHER_SHORTCUT_BLOCKING_LAYERS) !== null;
   const onNewSurfaceKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented || event.isComposing) return;
+    if (event.defaultPrevented || event.isComposing || isInPassivePane(tabListRef.current)) return;
     if (
       resolveShortcutCommand(event, props.keybindings, {
         matchCommand: (candidate) => candidate === "rightPanel.new",
@@ -1403,7 +1409,12 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   // Forwarded from a focused browser page. Focusing the trigger here would let ChatView's
   // window-focus handler see a plain button and refocus the composer, closing the menu.
   const onMenuAction = useEffectEvent((action: string) => {
-    if (action === "rightPanel.new" && !addSurfaceMenuBlocked()) setAddSurfaceMenuOpen(true);
+    if (
+      action === "rightPanel.new" &&
+      !addSurfaceMenuBlocked() &&
+      !isInPassivePane(tabListRef.current)
+    )
+      setAddSurfaceMenuOpen(true);
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes document keydown and the desktop menu action (forwarded from a focused browser page) for the new surface shortcut while the panel is open and can add a surface
   useEffect(() => {

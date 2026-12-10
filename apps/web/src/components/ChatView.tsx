@@ -159,7 +159,8 @@ import {
 } from "react";
 import { BackgroundThreadContext } from "./chat/backgroundThread";
 import { WorkspaceMutationIdContext } from "./chat/ChatMarkdownMedia";
-import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
+import { useLocation } from "../panes/paneNavigation";
 import {
   assistantCitationFromLocation,
   selectAssistantCitationHref,
@@ -234,6 +235,7 @@ import {
   useThreadHandoffBannerItem,
 } from "./chat/ThreadHandoffBanner";
 import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
+import { usePaneKeepsContextStrip } from "../panes/paneContextStrip";
 import { ComposerContextPermissions } from "./ComposerContextPermissions";
 import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
 import { isEditableFocused } from "../lib/editableFocus";
@@ -264,6 +266,7 @@ import {
 import { useNowMinute } from "../hooks/useNowMinute";
 import { usePanelAnimationSettings, usePanelPresence } from "../panelAnimations";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+import { usePaneNewThreadHandler } from "../panes/paneNavigation";
 import { useWorktreeRepositoryChoices } from "../hooks/useWorktreeRepositoryChoices";
 import { useRememberedWorktreeRepositories } from "../worktreeRepositoryChoiceStore";
 import { useOpenPanelPullRequestUrl } from "../hooks/useOpenPanelPullRequestUrl";
@@ -303,6 +306,8 @@ import {
   resolveProviderSkillsForCwd,
   resolveProvidersForCwd,
 } from "@t3tools/client-runtime/providerSkills";
+import { useAntigravitySkillChips } from "../panes/antigravitySkillChips";
+import { BottomWorkingLine } from "../panes/BottomWorkingLine";
 import { chatGitStatusAtom, NO_CHAT_GIT_STATUS_ATOM, vcsEnvironment } from "../state/vcs";
 import {
   type EnvironmentPresentation,
@@ -331,8 +336,11 @@ import {
   buildComposerPromptHistoryEntries,
   type ComposerPromptHistory,
 } from "./chat/composerPromptHistory";
+import { promptHistoryFor, useRememberPromptHistory } from "../panes/promptHistoryMemory";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
+import { usePanePanel, usePaneScrollToEnd } from "../panes/paneContext";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
+import { usePaneStopTurn } from "../panes/usePaneStopTurn";
 import { pendingDraftWork } from "./chat/pendingDraftWork";
 import {
   BranchRestoreConfirmHost,
@@ -344,6 +352,7 @@ import {
 import type { AssistantCitationRequest } from "./chat/AssistantCitationSource";
 import { useCitedHistory } from "./chat/citationProcedure";
 import type { MessagesTimelineHistoryControls } from "./chat/MessagesTimeline";
+import { usePaneMessageJump } from "../panes/usePaneMessageJump";
 import { ThreadTimeline } from "./chat/ThreadTimeline";
 import { NativeChildWorkDialog } from "./chat/NativeChildWorkDialog";
 import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
@@ -391,6 +400,11 @@ import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
 import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
 import { ComposerSurface } from "./chat/ComposerSurface";
+import {
+  COMPOSER_OFFERS_COMPACTION,
+  MinimalComposerShell,
+  useMinimalComposerEnabled,
+} from "../panes/MinimalComposer";
 import { resolveThreadSyncPhase } from "../threadSync";
 import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
 import {
@@ -579,7 +593,7 @@ export default function ChatView(props: ChatViewProps) {
   const canOperateThread = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const canOperateTerminal = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
   const draftId = routeKind === "draft" ? props.draftId : null;
-  const handleNewThread = useNewThreadHandler();
+  const handleNewThread = usePaneNewThreadHandler(useNewThreadHandler());
   const routeThreadRef = scopeThreadRef(environmentId, threadId);
   const routeThreadKey = scopedThreadKey(routeThreadRef);
   const currentRouteThreadKeyRef = useRef<string | null>(routeThreadKey);
@@ -1274,7 +1288,9 @@ export default function ChatView(props: ChatViewProps) {
   const rightPanelState = useRightPanelStore((state) =>
     selectThreadRightPanelState(state.byThreadKey, activeThreadRef),
   );
-  const shouldUsePlanSidebarSheet = prefersPlanSidebarSheet && rightPanelState.maximized !== true;
+  const { paneNarrow, panelHidden } = usePanePanel(activeThreadRef);
+  const shouldUsePlanSidebarSheet =
+    prefersPlanSidebarSheet && !paneNarrow && rightPanelState.maximized !== true;
   const activeRightPanelSurface = useRightPanelStore((state) =>
     selectActiveRightPanelSurface(state.byThreadKey, activeThreadRef),
   );
@@ -1293,7 +1309,7 @@ export default function ChatView(props: ChatViewProps) {
   );
   const canReuseTerminal = activeThreadKnownSessionsRaw !== null;
   const previewPanelOpen = activeRightPanelKind === "preview" && browserAvailable;
-  const rightPanelOpen = rightPanelState.isOpen;
+  const rightPanelOpen = rightPanelState.isOpen && !panelHidden;
   const { active: panelAnimationsActive, durationMs: panelAnimationDurationMs } =
     usePanelAnimationSettings();
   const rightPanelPresenceValue = {
@@ -1320,7 +1336,7 @@ export default function ChatView(props: ChatViewProps) {
   const canMaximizeRightPanel = rightPanelOpen;
   // An embedded side chat has no panel; a stale maximized flag would hide its own column.
   const rightPanelMaximized =
-    !embedded && canMaximizeRightPanel && rightPanelState.maximized === true;
+    !embedded && canMaximizeRightPanel && (paneNarrow || rightPanelState.maximized === true);
   const inlineRightPanelOwnsTitleBar = rightPanelOpen && !shouldUsePlanSidebarSheet;
   const [threadPanelPopoverHandle] = useState(PopoverCreateHandle);
   const [chatCanvasStore] = useState(createChatCanvasStore);
@@ -1867,9 +1883,10 @@ export default function ChatView(props: ChatViewProps) {
       }) as const,
   );
   const timelineEntries = isServerThread ? serverTimelineEntries : draftTimelineEntries;
+  useRememberPromptHistory(composerDraftTarget, timelineEntries);
   const readPromptHistory = createPromptHistoryReader({
     threadRef: isServerThread ? routeThreadDetailRef : null,
-    entries: timelineEntries,
+    entries: promptHistoryFor(composerDraftTarget, timelineEntries),
     renderedRows: serverVisibleTurnItems,
   });
   const timelineMessages = timelineEntries.flatMap((entry) =>
@@ -2086,11 +2103,13 @@ export default function ChatView(props: ChatViewProps) {
           providerSubagentModels,
           reportedModelSelection,
         );
+  const paneKeepsContextStrip = usePaneKeepsContextStrip();
+  const minimalComposer = useMinimalComposerEnabled();
   const showComposerContextStrip =
     !embedded &&
     shouldShowComposerContextStrip({
-      isDraftHeroState,
-      persistInActiveThreads: settings.persistComposerContextStrip,
+      isDraftHeroState: isDraftHeroState || minimalComposer,
+      persistInActiveThreads: settings.persistComposerContextStrip || paneKeepsContextStrip,
       hasActiveProject: activeProject !== null && !showProviderSubagentBar,
       isGitRepo,
       showEnvironmentIndicator: showComposerEnvironmentIndicator,
@@ -2175,8 +2194,11 @@ export default function ChatView(props: ChatViewProps) {
   const onInterruptStable = useStableCallback(onInterrupt);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window listener for the desktop snapshot event that focuses the composer
   useEffect(
-    () => (embedded ? undefined : subscribeSnapShotComposerFocus(focusComposerStable)),
-    [embedded, focusComposerStable],
+    () =>
+      embedded || backgroundThread
+        ? undefined
+        : subscribeSnapShotComposerFocus(focusComposerStable),
+    [embedded, backgroundThread, focusComposerStable],
   );
   const insertArtifactTemplate = (template: CodexArtifactTemplate) => {
     const composer = composerRef.current;
@@ -2333,7 +2355,8 @@ export default function ChatView(props: ChatViewProps) {
   const activeRunningTurnId = activeRuntime?.activeRunId ?? null;
   useProactivePanels({
     threadRef: isServerThread && !embedded ? activeThreadRef : null,
-    enabled: settings.proactivePanelsEnabled && !shouldUsePlanSidebarSheet && !embedded,
+    enabled:
+      settings.proactivePanelsEnabled && !shouldUsePlanSidebarSheet && !embedded && !paneNarrow,
     settingsHydrated: clientSettingsHydrated,
     threadDetailLoading,
     runningTurnId: activeRunningTurnId,
@@ -2475,6 +2498,7 @@ export default function ChatView(props: ChatViewProps) {
   useEffect(() => {
     if (
       embedded ||
+      backgroundThread ||
       !activeThread?.id ||
       terminalUiState.terminalOpen ||
       isMobileViewport ||
@@ -2507,6 +2531,7 @@ export default function ChatView(props: ChatViewProps) {
   }, [
     activeThread?.id,
     embedded,
+    backgroundThread,
     focusComposerStable,
     isCoarsePointer,
     isMobileViewport,
@@ -2736,7 +2761,7 @@ export default function ChatView(props: ChatViewProps) {
     pullRequestPanelTarget,
     threadPanelPresentation,
     isServerThread,
-    embedded,
+    embedded: embedded || backgroundThread,
     diffAvailable,
     browserAvailable,
     canOperatePreview,
@@ -2856,6 +2881,7 @@ export default function ChatView(props: ChatViewProps) {
       settings,
       activeProviderInstanceId ?? ProviderInstanceId.make("claudeAgent"),
     ) !== "off" &&
+    COMPOSER_OFFERS_COMPACTION &&
     !resumeCompactionPermanentlyDismissed &&
     !nativeResumeCompactionDismissed &&
     !compactDisabled &&
@@ -3102,9 +3128,14 @@ export default function ChatView(props: ChatViewProps) {
     isDesktop: isElectron,
   });
   const getShortcutContextStable = useStableCallback(getShortcutContext);
-  const timelineSkills = activeProviderStatus
-    ? resolveProviderSkillsForCwd(activeProviderStatus, gitCwd)
-    : EMPTY_PROVIDER_SKILLS;
+  const timelineSkills = useAntigravitySkillChips(
+    activeProviderStatus
+      ? resolveProviderSkillsForCwd(activeProviderStatus, gitCwd)
+      : EMPTY_PROVIDER_SKILLS,
+    activeProviderStatus,
+    providerStatuses,
+    gitCwd,
+  );
   const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
   const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
   const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
@@ -3209,7 +3240,7 @@ export default function ChatView(props: ChatViewProps) {
     closeActiveRightPanelSurfaceStable,
   ]);
 
-  usePasteToFocusComposer(embedded ? null : activeThreadId, composerRef);
+  usePasteToFocusComposer(embedded || backgroundThread ? null : activeThreadId, composerRef);
   // A delegated task is a remote thread's subagent.
   const isSubagentThread =
     activeThread?.lineage.relationshipToParent === "subagent" || delegatedFrom !== null;
@@ -3285,6 +3316,35 @@ export default function ChatView(props: ChatViewProps) {
       composerDraftTarget,
       setThreadError,
     });
+  usePaneStopTurn(
+    {
+      environmentId,
+      routeThreadRef,
+      routeThreadKey,
+      serverProjection,
+      activeThread,
+      activeRunningTurnId,
+      activeActivityRun,
+      canInterruptRunningThread,
+      onInterruptStable,
+      promptRef,
+      composerRef,
+      composerDraftTarget,
+      setThreadError,
+      phase,
+      isSendBusy,
+      sendInFlightRef,
+      optimisticUserMessages,
+      supportsConversationRollback,
+      activeEnvironmentUnavailable,
+      serverVisibleTurnItems,
+      timelineEntries,
+      turnDiffSummaries,
+      availableRevertTurnCounts,
+      threadStartCheckpointAvailable,
+    },
+    !embedded && !backgroundThread,
+  );
   const onCompactContext = () => {
     if (compactDisabled) return;
     void sendStandaloneCommand("/compact", gt`Failed to compact context.`);
@@ -3316,6 +3376,16 @@ export default function ChatView(props: ChatViewProps) {
     setPendingServerThreadStartFromOriginByThreadId,
     scheduleComposerFocus: scheduleComposerFocusStable,
   });
+  const attachPaneTimelineViewport = usePaneMessageJump(
+    {
+      legendListRef,
+      threadHistoryControls,
+      routeThreadKey,
+      scrollToEnd,
+      attachTimelineViewport,
+    },
+    !embedded && !backgroundThread,
+  );
   const { onResume, isResuming } = useComposerResume({
     environmentId,
     routeThreadKey,
@@ -3620,6 +3690,7 @@ export default function ChatView(props: ChatViewProps) {
         message.inputIntent === "queued_turn" &&
         !serverProjection?.messages.some((committed) => committed.id === message.id),
     );
+  usePaneScrollToEnd(scrollToEnd, !embedded && !backgroundThread);
   const scrollToEndSummary =
     [
       childInputNow?.waitingLabel ?? null,
@@ -3639,6 +3710,7 @@ export default function ChatView(props: ChatViewProps) {
   // its lifecycle status, guest messages awaiting you, then your queued messages.
   const timelineFooter =
     pendingHandoff === null &&
+    !(isWorking && activeWorkStartedAt !== null) &&
     !hasThreadNow &&
     threadStatusLine === null &&
     pendingGuestMessageCount === 0 &&
@@ -3665,6 +3737,10 @@ export default function ChatView(props: ChatViewProps) {
           />
         ) : null}
         {hasQueuedTurns ? queuedRunsControl : null}
+        <BottomWorkingLine
+          threadRef={activeThreadRef}
+          startedAt={isWorking ? activeWorkStartedAt : null}
+        />
         {missingWorkspace !== null && activeThreadRef !== null ? (
           <MissingWorkspaceWarning
             thread={activeThreadRef}
@@ -3807,12 +3883,13 @@ export default function ChatView(props: ChatViewProps) {
     <PanelLayoutControls
       {...panelToggleControlProps}
       showThreadPanelControl={!inlineRightPanelOwnsTitleBar}
+      showRightPanelControl={!paneNarrow || rightPanelOpen}
     />
   );
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
   const panelLayoutControls = (
     <WorkspaceTitlebarControls
-      showMaximizeControl={!shouldUsePlanSidebarSheet}
+      showMaximizeControl={!shouldUsePlanSidebarSheet && !paneNarrow}
       rightPanelOpen={rightPanelOpen}
       animationsActive={panelAnimationsActive}
       maximized={rightPanelMaximized}
@@ -4063,7 +4140,7 @@ export default function ChatView(props: ChatViewProps) {
                   contentInsetEndAdjustment={composerTimelineInset}
                   liveFollowEnabled={timelineLiveFollowEnabled}
                   onIsAtEndChange={onIsAtEndChangeStable}
-                  onViewportAttach={attachTimelineViewport}
+                  onViewportAttach={attachPaneTimelineViewport}
                   onFooterGrow={onTimelineFooterGrowStable}
                   hideEmptyPlaceholder={isDraftHeroState || threadDetailLoading}
                   emptyPlaceholderInset={composerReservedHeight}
@@ -4135,7 +4212,10 @@ export default function ChatView(props: ChatViewProps) {
                   >
                     <ChildThreadApprovals threadRef={activeThreadRef} />
                     <div className="relative">
-                      <ComposerSurface.Shell contextRow={showComposerContextStrip}>
+                      <MinimalComposerShell
+                        contextRow={showComposerContextStrip}
+                        contextWindow={activeContextWindow}
+                      >
                         <ComposerSurface.Host
                           inert={queuedRunEdit.isSaving}
                           aria-busy={queuedRunEdit.isSaving}
@@ -4412,7 +4492,7 @@ export default function ChatView(props: ChatViewProps) {
                             )}
                           </div>
                         </div>
-                      </ComposerSurface.Shell>
+                      </MinimalComposerShell>
                       {isDraftHeroState && composerBannerItems.length > 0 ? (
                         // Out of flow, like the headline, so a notice never moves the centered composer.
                         // Short windows keep the notice in flow so it can use the space above.
@@ -4423,6 +4503,7 @@ export default function ChatView(props: ChatViewProps) {
                     </div>
                     <div
                       aria-hidden
+                      data-composer-bottom-gap
                       className="h-[calc(env(safe-area-inset-bottom)+1rem)] sm:h-[calc(env(safe-area-inset-bottom)+1.25rem)]"
                     />
                   </div>
@@ -4633,7 +4714,7 @@ export default function ChatView(props: ChatViewProps) {
         worktreePath={activeThread?.worktreePath ?? null}
         onConfirm={onConfirmRevertStable}
       />
-      {embedded ? null : <LinkPullRequestDialogHost />}
+      {embedded || backgroundThread ? null : <LinkPullRequestDialogHost />}
       {embedded || backgroundThread ? null : <ThreadHandoffFollower shell={activeThreadShell} />}
       <ThreadVisitWatermark threadRef={routeThreadRef} />
       <ExpandedImageDialogHost

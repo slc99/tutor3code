@@ -45,6 +45,9 @@ import {
   compileResolvedKeybindingsConfig,
   parseKeybindingShortcut,
   parseKeybindingWhenExpression,
+  PANE_LATE_DEFAULT_KEYBINDINGS,
+  PANE_REPLACED_KEYBINDINGS,
+  replaceOldPaneKeybindings,
 } from "@t3tools/shared/keybindings";
 
 export const ResolvedKeybindingFromConfig = KeybindingRule.pipe(
@@ -119,6 +122,7 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
     alongside: defaultKeybinding("thread.steerQueuedMessage", "mod+shift+enter"),
     rule: defaultKeybinding("thread.steerQueuedMessage", "ctrl+enter"),
   },
+  ...PANE_LATE_DEFAULT_KEYBINDINGS,
 ];
 
 function keybindingShortcutContext(rule: KeybindingRule): string | null {
@@ -509,7 +513,11 @@ const make = Effect.gen(function* () {
         yield* Cache.invalidate(resolvedConfigCache, resolvedConfigCacheKey);
         return;
       }
-      const customConfig = runtimeConfig.keybindings;
+      const customConfig = replaceOldPaneKeybindings(
+        runtimeConfig.keybindings,
+        appliedMigrationIds,
+        isSameKeybindingRule,
+      );
       const existingCommands = new Set(customConfig.map((entry) => entry.command));
       const missingDefaults: KeybindingRule[] = [];
       const shortcutConflictWarnings: Array<{
@@ -583,16 +591,20 @@ const make = Effect.gen(function* () {
           commands: skippedDefaults.map((rule) => rule.command),
         });
       }
-      if (defaultsToAppend.length > 0) {
+      if (defaultsToAppend.length > 0 || customConfig !== runtimeConfig.keybindings) {
         yield* writeConfigAtomically([...defaultsToAppend, ...customConfig]);
       }
       const settledLateDefaults = pendingLateDefaults.filter(
         (late) => !skippedDefaults.includes(late.rule),
       );
-      if (settledLateDefaults.length > 0) {
+      const pendingReplacements = PANE_REPLACED_KEYBINDINGS.filter(
+        ({ id }) => !appliedMigrationIds.has(id),
+      );
+      if (settledLateDefaults.length > 0 || pendingReplacements.length > 0) {
         yield* recordAppliedMigrations([
           ...appliedMigrationIds,
           ...settledLateDefaults.map((late) => late.id),
+          ...pendingReplacements.map(({ id }) => id),
         ]);
       }
       yield* Cache.invalidate(resolvedConfigCache, resolvedConfigCacheKey);

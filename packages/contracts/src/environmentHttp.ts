@@ -617,6 +617,12 @@ class EnvironmentAuthHttpApi extends HttpApiGroup.make("auth")
     }),
   )
   .add(
+    HttpApiEndpoint.post("jwtToken", "/api/auth/jwt/token", {
+      success: AuthAccessTokenResult,
+      error: EnvironmentSessionCreationErrors,
+    }),
+  )
+  .add(
     HttpApiEndpoint.post("browserSession", "/api/auth/browser-session", {
       payload: AuthBrowserSessionRequest,
       success: AuthBrowserSessionResult,

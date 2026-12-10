@@ -2039,7 +2039,7 @@ export const globalIdleCompaction = (settings: IdleCompactionSettings): IdleComp
     ? settings.compactIdleThreads
     : settings.compactIdleThreads
       ? "beforeCacheExpires"
-      : "onReturn");
+      : "off");
 
 /** Sets the mode, and the legacy switch shipped clients still read alongside it. */
 export const withIdleCompaction = <S extends IdleCompactionSettings>(

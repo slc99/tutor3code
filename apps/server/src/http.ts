@@ -1,5 +1,6 @@
 import * as Mime from "effect/http/Mime";
 import {
+  ATTACHMENT_UPLOAD_OFFSET_PARAM,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   EnvironmentHttpApi,
@@ -60,6 +61,7 @@ import {
   storeAttachmentUpload,
   validateAttachmentUploadToken,
 } from "./assets/AttachmentUpload.ts";
+import { storeAttachmentUploadChunk } from "./assets/AttachmentUploadChunks.ts";
 import * as BrowserTraceCollector from "./observability/BrowserTraceCollector.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import { traceRelayRequest } from "./cloud/traceRelayRequest.ts";
@@ -793,6 +795,22 @@ export const layerAttachmentUploadRoute = HttpRouter.add(
     const claims = yield* validateAttachmentUploadToken(token);
     if (!claims) {
       return HttpServerResponse.text("Not Found", { status: 404 });
+    }
+
+    const chunkOffset = url.value.searchParams.get(ATTACHMENT_UPLOAD_OFFSET_PARAM);
+    if (chunkOffset !== null) {
+      const chunkPull = yield* Stream.toPull(request.stream);
+      const chunk = yield* storeAttachmentUploadChunk(
+        claims,
+        chunkOffset,
+        Stream.fromPull(Effect.succeed(chunkPull)),
+      );
+      return chunk.status === 204
+        ? HttpServerResponse.empty({ status: 204 })
+        : HttpServerResponse.jsonUnsafe(
+            { offset: chunk.offset, error: chunk.error },
+            { status: chunk.status },
+          );
     }
 
     const contentLengthHeader = request.headers["content-length"];

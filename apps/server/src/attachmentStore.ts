@@ -3,7 +3,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import type { ChatAttachment } from "@t3tools/contracts";
+import { ATTACHMENT_UPLOAD_URL_TTL_MS, type ChatAttachment } from "@t3tools/contracts";
 import {
   htmlRenderFromToolItem,
   mcpAppFromToolItem,
@@ -29,6 +29,8 @@ const ATTACHMENT_ID_PATTERN = new RegExp(
 export const PENDING_ATTACHMENT_THREAD_SEGMENT = "pending";
 const PENDING_ATTACHMENT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const PARTIAL_UPLOAD_MAX_AGE_MS = 60 * 60 * 1000;
+/** Fork: `<attachmentId>` + this holds a chunked upload's bytes so far. */
+export const CHUNKED_UPLOAD_SUFFIX = ".chunked.part";
 
 export function toSafeThreadAttachmentSegment(threadId: string): string | null {
   const segment = threadId
@@ -294,7 +296,12 @@ export function sweepStalePendingAttachments(input: {
       continue;
     }
     try {
-      const maxAgeMs = isPartial ? PARTIAL_UPLOAD_MAX_AGE_MS : PENDING_ATTACHMENT_MAX_AGE_MS;
+      // Each chunk refreshes the mtime, so one idle longer than the URL's TTL can no longer finish.
+      const maxAgeMs = entry.endsWith(CHUNKED_UPLOAD_SUFFIX)
+        ? ATTACHMENT_UPLOAD_URL_TTL_MS
+        : isPartial
+          ? PARTIAL_UPLOAD_MAX_AGE_MS
+          : PENDING_ATTACHMENT_MAX_AGE_MS;
       if (input.nowMs - NodeFS.statSync(resolved).mtimeMs > maxAgeMs) {
         NodeFS.unlinkSync(resolved);
         deleted += 1;

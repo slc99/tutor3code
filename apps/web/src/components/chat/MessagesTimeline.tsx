@@ -130,6 +130,7 @@ import {
   type WorkGroupViewState,
   type TimelineRow,
 } from "./timelineRowContext";
+import { LiveTurnTokens } from "../../panes/WorkTokenLabels";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
 import {
@@ -160,6 +161,7 @@ import {
 import { useThreadFindPositionReader } from "./useThreadFindPositionReader";
 import { ThreadActivityAnnouncer } from "./ThreadActivityAnnouncer";
 import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from "./useTimelineRows";
+import { usePullRequestUpdateFold } from "../../panes/usePullRequestUpdateFold";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useAtomValue } from "@effect/atom-react";
 import { serverEnvironment } from "../../state/server";
@@ -215,7 +217,7 @@ function TimelineListFooter({
           <div className="pointer-events-none absolute inset-x-0 top-0">{status}</div>
         )}
         <div aria-hidden style={{ height: composerInset }} />
-        <div aria-hidden className="h-3 sm:h-4" />
+        <div aria-hidden data-timeline-end-gap className="h-3 sm:h-4" />
       </div>
     </div>
   );
@@ -751,7 +753,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
     toolCallVisibility,
     revealedMessageId,
   });
-  const rows = useStableRows(rawRows, listIdentityKey);
+  const rows = usePullRequestUpdateFold(
+    useStableRows(rawRows, listIdentityKey),
+    turnDiffSummaries,
+    visibleExpandedRunIds,
+    activeFindMatch?.entryId ?? null,
+  );
   const readAloudSettings = useClientSettings((settings) => settings.readAloud);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Lends the read-aloud player a way back to a reply that virtualization unmounted.
   useEffect(
@@ -2199,6 +2206,7 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
         >
           <span>
             {row.label}
+            <LiveTurnTokens runId={row.runId} />
             {error ? ` · ${error}` : ""}
           </span>
           {row.expanded ? (

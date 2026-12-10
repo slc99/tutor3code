@@ -59,6 +59,8 @@ import { useThreadRouteTarget } from "./useThreadRouteTarget";
 import { readUnloadedThreadCount } from "../state/olderSettledShelf";
 import { resolveProjectDefaultProviderModelSelection } from "../providerInstances";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import { pickNewThreadAccount } from "../panes/newThreadAccount";
+import { inheritCategory } from "../panes/threadCategory";
 
 export const LAST_USED_PROJECT_STORAGE_KEY = "t3code:last-used-project:v1";
 export const lastUsedProjectKeySchema = Schema.NullOr(Schema.String);
@@ -196,7 +198,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       ? fallbackResolution.selection
       : configuredDefaultModelSelection;
     const defaultRuntimeMode = projectSettings.settings.defaultRuntimeMode;
-    const resolveModelSelectionOverride = (destinationDraftId: DraftId) =>
+    const resolveStockModelSelectionOverride = (destinationDraftId: DraftId) =>
       resolveNewThreadModelSelectionOverride({
         projectDefaultSelection: projectDefaultModelSelection ?? null,
         carrySelection: carryModelSelection,
@@ -204,6 +206,8 @@ export function createNewThreadHandler(router: AnyRouter) {
           currentRouteTarget?.kind === "draft" ? currentRouteTarget.draftId : null,
         destinationDraftId,
       });
+    const resolveModelSelectionOverride = (id: DraftId) =>
+      pickNewThreadAccount(resolveStockModelSelectionOverride(id), id, projectRef);
     const envModeFor = (projectFile: T3ProjectFile | null): DraftThreadEnvMode =>
       resolveNewThreadEnvMode({
         projectSettings: resolveProjectSettings(
@@ -292,6 +296,7 @@ export function createNewThreadHandler(router: AnyRouter) {
         : getDraftSession(currentRouteTarget.draftId)
       : null;
     if (emptyStoredDraftThread) {
+      inheritCategory(emptyStoredDraftThread.threadId, currentRouteTarget);
       return (async () => {
         const isDraftAlreadyOpen =
           currentRouteTarget?.kind === "draft" &&
@@ -399,6 +404,7 @@ export function createNewThreadHandler(router: AnyRouter) {
 
     const draftId = newDraftId();
     const threadId = newThreadId();
+    inheritCategory(threadId, currentRouteTarget);
     const createdAt = new Date().toISOString();
     return (async () => {
       const defaultEnvMode = options?.envMode === undefined ? resolveDefaultEnvMode() : null;

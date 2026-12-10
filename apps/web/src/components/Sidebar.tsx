@@ -10,6 +10,11 @@ import {
   endThreadContextDrag,
   moveThreadContextDrag as moveThreadContextDragGhost,
 } from "./chat/threadContextDrag";
+import {
+  dropSidebarThread,
+  endSidebarThreadDrag,
+  moveSidebarThreadDrag,
+} from "../panes/sidebarThreadDrag";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { requestCustomSnooze } from "./customSnoozeDialogStore";
 import { useAtomValue } from "@effect/atom-react";
@@ -248,6 +253,8 @@ import {
   type SnoozePreset,
 } from "./Sidebar.snooze";
 import { ProjectFavicon } from "./ProjectFavicon";
+import { isInAnotherPane, withoutOtherPaneRows } from "../panes/otherPaneThreads";
+import { openSidebarRowHere } from "../panes/sidebarNewTab";
 import { deriveProviderEntriesByEnvironment } from "../providerInstances";
 import { useStableCallback } from "../hooks/useStableCallback";
 import {
@@ -1749,6 +1756,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         return (
           thread !== null &&
           thread.settledOverride !== "settled" &&
+          !isInAnotherPane(ref) &&
           !effectiveSnoozed(thread, { now })
         );
       });
@@ -1895,6 +1903,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const scroll = dragScrollRef.current;
     dragScrollRef.current = null;
     endThreadContextDrag();
+    endSidebarThreadDrag();
     if (started) {
       listMotionRef.current?.release(scroll && !scroll.outside ? scroll.labelHeight : 0);
       setDragState(null);
@@ -1943,6 +1952,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         scroll.viewport.scrollTop = scroll.top + scroll.labelHeight;
       }
       endThreadContextDrag();
+      endSidebarThreadDrag();
       return false;
     }
     restoreDragScroll();
@@ -1950,12 +1960,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const threadRef = parseScopedThreadKey(contextDragKeyRef.current ?? "");
     const title = (threadRef && readThreadShell(threadRef)?.title.trim()) || gt`Thread`;
     moveThreadContextDragGhost(point, { title, count: threads.length });
+    moveSidebarThreadDrag(threadRef, point);
     return true;
   };
   const dropThreadContextDrag = (point: { x: number; y: number }) => {
     if (!pointerOutsideThreadList(point)) return false;
     restoreDragScroll();
-    dropThreadContext(point, contextDragThreads());
+    if (!dropThreadContext(point, contextDragThreads())) {
+      dropSidebarThread(router, parseScopedThreadKey(contextDragKeyRef.current ?? ""), point);
+    }
     return true;
   };
   // useSensor memoizes options identity; fresh options rebuild DndContext and every sortable row.
@@ -3202,7 +3215,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       if (traversalDirection !== null) {
         navigateToRowKey(
           resolveAdjacentThreadId({
-            threadIds: orderedRowKeys,
+            threadIds: withoutOtherPaneRows(orderedRowKeys),
             currentThreadId: routeRowKey,
             direction: traversalDirection,
           }),
@@ -3210,6 +3223,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         return;
       }
       if (jumpIndex === null) return;
+      if (event.altKey && openSidebarRowHere(router, orderedRowKeys[jumpIndex])) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       navigateToRowKey(orderedRowKeys[jumpIndex] ?? null);
     };
     const onCaptureKeyDown = (event: KeyboardEvent) => onWindowKeyDown(event, true);
@@ -3228,18 +3246,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     orderedRowKeys,
     routeRowKey,
     routeThreadRef,
+    router,
     threadByKey,
   ]);
 
   const showJumpHints = useThreadJumpHintsVisible(keybindings, routeThreadRef);
-  const draftJumpLabelById = showJumpHints
-    ? new Map(
-        listedDraftIds.flatMap((id) => {
-          const label = jumpLabelByKey.get(`draft:${id}`);
-          return label ? [[id, label] as const] : [];
-        }),
-      )
-    : null;
+  const draftJumpLabelById = new Map(
+    listedDraftIds.flatMap((id) => {
+      const label = jumpLabelByKey.get(`draft:${id}`);
+      return label ? [[id, label] as const] : [];
+    }),
+  );
 
   const handleNewThreadClick = (event?: ReactMouseEvent) => {
     const scopedProjectRef = resolveScopedNewThreadProjectRef({
@@ -3784,6 +3801,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           isRouteThread={routeThreadKey === threadKey}
                           readOpensPullRequestsInRightPanel={readOpensPullRequestsInRightPanel}
                           jumpLabel={showJumpHints ? (jumpLabelByKey.get(threadKey) ?? null) : null}
+                          jumpNumber={jumpLabelByKey.get(threadKey) ?? null}
                           environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
                           environmentMachine={
                             environmentMachineById.get(thread.environmentId) ?? "server"
