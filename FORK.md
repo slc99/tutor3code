@@ -2172,7 +2172,7 @@ Console's `/t3` reaches a box through a Vercel function, and Vercel refuses a re
 
 ## Passage numbers
 
-Liam asked on 2026-12-15 for line numbers like the margin numbers of a printed Plato, so a message can say "12b I think you made the wrong assumption" without copying text. The switch is "Number the passages of replies", on by default (`passageNumbers` in `t3code-fork:readouts:v1`). The key `layout.togglePassageNumbers`, default `mod+shift+2` (Cmd+Shift+@ on a US layout; the chord reads the key's place), flips the same switch and shows a toast. Off: stock.
+Liam asked on 2026-12-15 for line numbers like the margin numbers of a printed Plato, so a message can say "12b I think you made the wrong assumption" without copying text. The switch is "Number the passages of replies", on by default (`passageNumbers` in `t3code-fork:readouts:v1`). The key `layout.togglePassageNumbers`, default `mod+shift+1` (Cmd+Shift+1, the key of `!`; the chord reads the key's place), flips the same switch and shows a toast. Off: stock.
 
 What it does:
 

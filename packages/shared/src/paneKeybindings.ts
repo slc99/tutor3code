@@ -157,10 +157,10 @@ export const PANE_DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   // chord with `previewFocus`. The opposite condition keeps that rule alive: in a stock handler,
   // in the labels and in the keys that the desktop app forwards from a preview page.
   { key: "mod+l", command: "layout.focusInput", when: "!previewFocus" },
-  // Cmd+Shift+@ on a US layout: the chord reads the key's place, so it is Shift+2 on any layout.
-  // The usage page keeps the stock week key on this chord.
+  // Cmd+Shift+1, the key of "!": the chord reads the key's place, so it is Shift+1 on any layout.
+  // The usage page keeps the stock day key on this chord.
   {
-    key: "mod+shift+2",
+    key: "mod+shift+1",
     command: "layout.togglePassageNumbers",
     when: "!terminalFocus && !usagePageOpen",
   },

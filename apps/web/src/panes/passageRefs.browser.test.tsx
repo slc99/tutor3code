@@ -164,10 +164,10 @@ it("numbers the blocks of replies, and !12b and a click quote a block", async ()
     expect(collectAssistantCitations(prompt).at(-1)?.citation.text).toContain("tip logs zoommie");
   });
 
-  // Cmd+Shift+@ (Shift+2 by its place on the keyboard) hides the numbers, and shows them again.
-  await userEvent.keyboard("{ControlOrMeta>}{Shift>}2{/Shift}{/ControlOrMeta}");
+  // Cmd+Shift+1 (the key of "!") hides the numbers, and shows them again.
+  await userEvent.keyboard("{ControlOrMeta>}{Shift>}1{/Shift}{/ControlOrMeta}");
   await vi.waitFor(() => expect(document.querySelector("[data-passage-gutter]")).toBeNull());
   expect(useReadoutSettingsStore.getState().passageNumbers).toBe(false);
-  await userEvent.keyboard("{ControlOrMeta>}{Shift>}2{/Shift}{/ControlOrMeta}");
+  await userEvent.keyboard("{ControlOrMeta>}{Shift>}1{/Shift}{/ControlOrMeta}");
   await vi.waitFor(() => expect(block("12b")).not.toBeNull());
 });
