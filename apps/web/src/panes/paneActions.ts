@@ -42,6 +42,7 @@ import { usePaneStore } from "./paneStore";
 import { setTabZoomed, toggleTabZoom } from "./paneZoom";
 import { settleThreadOfClosingPane } from "./PaneCloseSettle";
 import { readTargetThreadId } from "./threadCategory";
+import { useReadoutSettingsStore } from "./readoutSettings";
 import {
   addTab,
   findLeaf,
@@ -490,6 +491,8 @@ function dispatchPaneCommand(router: AnyRouter, command: PaneCommand): void {
       return jumpToMessageInFocusedPane("previous");
     case "layout.nextMessage":
       return jumpToMessageInFocusedPane("next");
+    case "layout.togglePassageNumbers":
+      return togglePassageNumbers();
     case "layout.toggleMusic":
       return;
     default:
@@ -561,4 +564,12 @@ export function clickOpensNewTab(threadRef: ScopedThreadRef): boolean {
 /** The store changes first, then the URL moves to the focused pane's thread. */
 export function runPaneCommand(router: AnyRouter, command: PaneCommand): void {
   withFocusRestore(() => dispatchPaneCommand(router, command));
+}
+
+/** The passage-number key: shows or hides the numbers in every chat, as the setting does. */
+function togglePassageNumbers(): void {
+  const settings = useReadoutSettingsStore.getState();
+  const enabled = !settings.passageNumbers;
+  settings.setReadoutSetting("passageNumbers", enabled);
+  toastManager.add({ type: "info", title: enabled ? "Passage numbers on" : "Passage numbers off" });
 }

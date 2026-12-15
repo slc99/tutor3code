@@ -1,0 +1,51 @@
+/*
+ * Passage numbers (FORK.md "Passage numbers"): a small number in the margin of each block of a
+ * reply, as in a printed Plato. The numbers are a column of the fork's own (`data-passage-gutter`)
+ * beside the reply, so they are no text of it: a selection, a copy, find and the stock citation
+ * skip them, and a code block or a table that clips its overflow does not clip them.
+ */
+[data-passage-message] {
+  position: relative;
+}
+
+.chat-markdown[data-passage-numbered] {
+  /* Room for "123.1ab" at the size below; the reply moves right by this much. */
+  padding-left: 2.75rem;
+}
+
+[data-passage-gutter] {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2rem;
+  pointer-events: none;
+  user-select: none;
+}
+
+[data-passage-gutter] > span {
+  position: absolute;
+  right: 0;
+  /* The first line of a paragraph: text-sm with leading-relaxed. */
+  line-height: 1.4rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+[data-passage-gutter] > span:hover,
+[data-passage-gutter] > span[data-passage-target] {
+  color: var(--update-foreground);
+}
+
+[data-passage-gutter] > span[data-passage-target] {
+  font-weight: 600;
+}
+
+.chat-markdown[data-passage-numbered] [data-passage-target] {
+  background-color: color-mix(in oklab, var(--primary) 14%, transparent);
+  box-shadow: 0 0 0 0.25rem color-mix(in oklab, var(--primary) 14%, transparent);
+  border-radius: 0.125rem;
+}

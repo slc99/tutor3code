@@ -77,6 +77,7 @@ const SINGLE_SHOT_COMMANDS: ReadonlySet<PaneCommand> = new Set([
   "layout.renameTab",
   "layout.setCategory",
   "layout.evenPanes",
+  "layout.togglePassageNumbers",
 ]);
 
 /** A rebound rule may carry no condition, so each command also has its own. */
@@ -122,6 +123,7 @@ function isPaneCommandActive(command: PaneCommand, state: PaneKeyState): boolean
     case "layout.stopTurn":
     case "layout.previousMessage":
     case "layout.nextMessage":
+    case "layout.togglePassageNumbers":
       // The terminal keeps its own keys. The caret rule of the scroll key, the three rules of
       // the stop key and the rule of the message jumps are applied after the chord matched.
       return !state.terminalFocus;

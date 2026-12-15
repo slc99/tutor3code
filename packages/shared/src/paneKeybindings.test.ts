@@ -57,6 +57,7 @@ describe("PANE_DEFAULT_KEYBINDINGS", () => {
         "layout.focusInput",
         "layout.previousMessage",
         "layout.nextMessage",
+        "layout.togglePassageNumbers",
       ].toSorted(),
     );
   });

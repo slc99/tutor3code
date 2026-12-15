@@ -181,6 +181,12 @@ export const READOUT_SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "passage-numbers",
+    title: "Number the passages of replies",
+    to: "/settings/appearance",
+    searchTerms: ["margin line paragraph block reference quote cite caret stephanus plato ^12b"],
+  },
+  {
     id: "keep-prompt-history",
     title: "Keep input history after a reconnect",
     to: "/settings/appearance",

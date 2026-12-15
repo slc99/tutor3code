@@ -214,6 +214,11 @@ export function ReadoutSettingsRows() {
         description="Text that you select in a chat shows in the empty input of its pane. Tab puts it in the input. A right click on the selection gives Fill input and Append to input. Off: the stock input and the stock context menu."
       />
       <ReadoutSwitchRow
+        settingKey="passageNumbers"
+        searchId="passage-numbers"
+        description="Each block of a reply (a paragraph, a list item, a table row, a code block) has a small number in the margin, as in a printed Plato: 12b is block b of the reply to your 12th message. A click on a number quotes the block in the input. Typed in the input, ^12b becomes the same quote when a space ends it; ^b means the latest reply, ^12b-d a run of blocks and ^12 the whole reply. Off: stock."
+      />
+      <ReadoutSwitchRow
         settingKey="keepPromptHistory"
         searchId="keep-prompt-history"
         description="The Up key in an empty input recalls your sent messages of the thread. After a reconnect (sleep, a dropped connection) the app loads only the latest part of a thread, so stock loses older messages from this list. This keeps the ones that the window saw, and a recalled message that stays in the input continues the recall. Off: stock."

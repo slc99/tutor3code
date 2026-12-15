@@ -49,6 +49,8 @@ export const PANE_KEYBINDING_COMMANDS = [
   // shows. The stock minimap has the two actions as buttons, with no key.
   "layout.previousMessage",
   "layout.nextMessage",
+  // Shows or hides the passage numbers in the margin of replies (setting passageNumbers).
+  "layout.togglePassageNumbers",
   // Retired, and does nothing. A keybindings file that an older build saved names it, and a file
   // with an unknown command gets a warning and no new defaults.
   "layout.toggleMusic",

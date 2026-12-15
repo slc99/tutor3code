@@ -157,6 +157,13 @@ export const PANE_DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   // chord with `previewFocus`. The opposite condition keeps that rule alive: in a stock handler,
   // in the labels and in the keys that the desktop app forwards from a preview page.
   { key: "mod+l", command: "layout.focusInput", when: "!previewFocus" },
+  // Cmd+Shift+@ on a US layout: the chord reads the key's place, so it is Shift+2 on any layout.
+  // The usage page keeps the stock week key on this chord.
+  {
+    key: "mod+shift+2",
+    command: "layout.togglePassageNumbers",
+    when: "!terminalFocus && !usagePageOpen",
+  },
   // The chat of the focused pane scrolls to the user message before or after the place that
   // shows. "Previous" loads older turns when no earlier message is loaded.
   { key: "mod+pageup", command: "layout.previousMessage", when: "!terminalFocus" },

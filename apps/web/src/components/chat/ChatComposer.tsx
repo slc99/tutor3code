@@ -345,6 +345,7 @@ import { ComposerControlsBar } from "./ComposerControlsBar";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { useSelectionInputOffer } from "../../panes/useSelectionInputOffer";
+import { usePassageRefInput } from "../../panes/usePassageRefInput";
 import { useFreshSessionArmed } from "./freshSessionArms";
 
 function consumePasteAsTextShortcut(deadline: { current: number }): boolean {
@@ -2776,6 +2777,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       !activePendingProgress &&
       !projectSelectionRequired &&
       !showProviderUnavailable,
+    replace: applyPromptReplacementStable,
+  });
+  usePassageRefInput({
+    formRef: composerFormRef,
+    prompt,
+    cursor: expandCollapsedComposerCursor(prompt, composerCursor, isLiteralPendingAnswer),
+    enabled:
+      !isLiteralPendingAnswer &&
+      !speechInput.freezesEditor &&
+      !isComposerApprovalState &&
+      !activePendingProgress,
     replace: applyPromptReplacementStable,
   });
 

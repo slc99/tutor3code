@@ -51,6 +51,8 @@ export interface ReadoutSettings {
   readonly finishSound: boolean;
   /** Text that you select in a chat shows in its empty input. Tab or the context menu uses it. */
   readonly selectionToInput: boolean;
+  /** Each block of a reply has a number in the margin; `^12b` in the input quotes it. */
+  readonly passageNumbers: boolean;
   /** The Up key recalls sent messages that a reconnect removed from the loaded timeline. */
   readonly keepPromptHistory: boolean;
   /** In a tab of two or more panes, each pane without focus shows behind a light veil. */
@@ -95,6 +97,7 @@ export const READOUT_SETTING_KEYS = [
   "menuBarUnread",
   "finishSound",
   "selectionToInput",
+  "passageNumbers",
   "keepPromptHistory",
   "fadeUnfocusedPanes",
   "adaptSmallPanes",
@@ -130,6 +133,7 @@ export const DEFAULT_READOUT_SETTINGS: ReadoutSettings = {
   menuBarUnread: true,
   finishSound: false,
   selectionToInput: true,
+  passageNumbers: true,
   keepPromptHistory: true,
   fadeUnfocusedPanes: true,
   adaptSmallPanes: true,
@@ -175,6 +179,7 @@ export function sanitizeReadoutSettings(stored: unknown): ReadoutSettings {
     menuBarUnread: read("menuBarUnread"),
     finishSound: read("finishSound"),
     selectionToInput: read("selectionToInput"),
+    passageNumbers: read("passageNumbers"),
     keepPromptHistory: read("keepPromptHistory"),
     fadeUnfocusedPanes: read("fadeUnfocusedPanes"),
     adaptSmallPanes: read("adaptSmallPanes"),

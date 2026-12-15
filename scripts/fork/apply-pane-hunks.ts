@@ -2912,6 +2912,34 @@ import { usePageLinkTitles, withPageLinkTitles } from "../../panes/pageLinkTitle
       replacement: `  const shimmer = isPreparingWorktree || compacting;\n  // The fork's bottom working line (panes/BottomWorkingLine.tsx) shows this label once.\n  if (!shimmer && row.createdAt && !backgroundWorktreeSetup) return null;\n`,
     },
   ],
+  // Each block of a reply has a number in its margin, and "^12b" typed in the input becomes the
+  // stock quote chip of that block (setting passageNumbers, FORK.md "Passage numbers").
+  "r30-passage-numbers": [
+    {
+      id: "r30-passage-numbers-1",
+      file: MESSAGES_TIMELINE_VIEW,
+      anchor: `import { AssistantSelectionToolbar } from "./AssistantSelectionToolbar";\n`,
+      replacement: `import { AssistantSelectionToolbar } from "./AssistantSelectionToolbar";\nimport { PassageNumbers } from "../../panes/PassageNumbers";\n`,
+    },
+    {
+      id: "r30-passage-numbers-2",
+      file: MESSAGES_TIMELINE_VIEW,
+      anchor: `            ) : null}\n            <LegendList<MessagesTimelineRow>\n`,
+      replacement: `            ) : null}\n            <PassageNumbers\n              viewport={timelineViewportElement}\n              rows={rows}\n              runs={runs}\n              onCite={onCiteAssistantText}\n            />\n            <LegendList<MessagesTimelineRow>\n`,
+    },
+    {
+      id: "r30-passage-numbers-3",
+      file: CHAT_COMPOSER,
+      anchor: `import { useSelectionInputOffer } from "../../panes/useSelectionInputOffer";\n`,
+      replacement: `import { useSelectionInputOffer } from "../../panes/useSelectionInputOffer";\nimport { usePassageRefInput } from "../../panes/usePassageRefInput";\n`,
+    },
+    {
+      id: "r30-passage-numbers-4",
+      file: CHAT_COMPOSER,
+      anchor: `    replace: applyPromptReplacementStable,\n  });\n`,
+      replacement: `    replace: applyPromptReplacementStable,\n  });\n  usePassageRefInput({\n    formRef: composerFormRef,\n    prompt,\n    cursor: expandCollapsedComposerCursor(prompt, composerCursor, isLiteralPendingAnswer),\n    enabled:\n      !isLiteralPendingAnswer &&\n      !speechInput.freezesEditor &&\n      !isComposerApprovalState &&\n      !activePendingProgress,\n    replace: applyPromptReplacementStable,\n  });\n`,
+    },
+  ],
 };
 
 function countOccurrences(text: string, part: string): number {

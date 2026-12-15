@@ -90,6 +90,7 @@ import {
   rememberTimelinePosition,
 } from "./timelineScrollAnchoring";
 import { AssistantSelectionToolbar } from "./AssistantSelectionToolbar";
+import { PassageNumbers } from "../../panes/PassageNumbers";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
 import { type AssistantCitationRequest } from "./AssistantCitationSource";
 import { useAssistantCitationTarget } from "./useAssistantCitationTarget";
@@ -1731,6 +1732,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 {...(readFromHere ? { readFromHere } : {})}
               />
             ) : null}
+            <PassageNumbers
+              viewport={timelineViewportElement}
+              rows={rows}
+              runs={runs}
+              onCite={onCiteAssistantText}
+            />
             <LegendList<MessagesTimelineRow>
               ref={setTimelineList}
               data={rows}
