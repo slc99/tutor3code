@@ -28,7 +28,7 @@ function chatOf(form: HTMLFormElement): ParentNode {
 }
 
 /**
- * `^12b` in the input marks block b of reply 12 in the chat while it is typed, and becomes the
+ * `!12b` in the input marks block b of reply 12 in the chat while it is typed, and becomes the
  * stock quote chip of that block when a space or a line break ends it (FORK.md "Passage numbers").
  */
 export function usePassageRefInput({ formRef, prompt, cursor, enabled, replace }: PassageRefInput) {

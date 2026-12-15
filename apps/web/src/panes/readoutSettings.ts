@@ -51,7 +51,7 @@ export interface ReadoutSettings {
   readonly finishSound: boolean;
   /** Text that you select in a chat shows in its empty input. Tab or the context menu uses it. */
   readonly selectionToInput: boolean;
-  /** Each block of a reply has a number in the margin; `^12b` in the input quotes it. */
+  /** Each block of a reply has a number in the margin; `!12b` in the input quotes it. */
   readonly passageNumbers: boolean;
   /** The Up key recalls sent messages that a reconnect removed from the loaded timeline. */
   readonly keepPromptHistory: boolean;

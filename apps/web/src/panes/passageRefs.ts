@@ -66,7 +66,7 @@ export function passageLabels(
 }
 
 export interface PassageRef {
-  /** Where `^` starts and where the reference ends, in the prompt. */
+  /** Where `!` starts and where the reference ends, in the prompt. */
   readonly start: number;
   readonly end: number;
   /** `12` or `12.1`; null means the latest reply. */
@@ -76,9 +76,9 @@ export interface PassageRef {
   readonly last: string | null;
 }
 
-// `^12b`, `^12b-d`, `^12.1c`, `^b` (latest reply), `^12` (the whole reply). Letters stop at three:
+// `!12b`, `!12b-d`, `!12.1c`, `!b` (latest reply), `!12` (the whole reply). Letters stop at three:
 // 26 + 26² + 26³ blocks is more than any reply holds.
-const REF = /(?<=^|\s)\^(\d{1,6}(?:\.\d{1,3})?)?([a-z]{1,3})?(?:-([a-z]{1,3}))?/g;
+const REF = /(?<=^|\s)!(\d{1,6}(?:\.\d{1,3})?)?([a-z]{1,3})?(?:-([a-z]{1,3}))?/g;
 
 function refAt(match: RegExpMatchArray): PassageRef | null {
   const [token, message, first, last] = match;

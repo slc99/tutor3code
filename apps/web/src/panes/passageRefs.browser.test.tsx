@@ -105,7 +105,7 @@ function conversation(): FakeThread {
 const editor = () => document.querySelector<HTMLElement>('[data-testid="composer-editor"]')!;
 const block = (ref: string) => document.querySelector<HTMLElement>(`[data-passage-ref="${ref}"]`);
 
-it("numbers the blocks of replies, and ^12b and a click quote a block", async () => {
+it("numbers the blocks of replies, and !12b and a click quote a block", async () => {
   const thread = conversation();
   using _environment = setup([thread]);
   await page.viewport(1100, 820);
@@ -125,9 +125,9 @@ it("numbers the blocks of replies, and ^12b and a click quote a block", async ()
   expect(block("12h")?.textContent).toContain("reconnect");
   expect(block("12k")?.textContent).toContain("If that holds");
 
-  // While "^12b" is typed, the chat marks the block.
+  // While "!12b" is typed, the chat marks the block.
   editor().focus();
-  await userEvent.keyboard("^12b");
+  await userEvent.keyboard("!12b");
   await vi.waitFor(() => expect(block("12b")?.hasAttribute("data-passage-target")).toBe(true));
 
   // A space turns it into the stock quote chip of that block.
@@ -141,8 +141,8 @@ it("numbers the blocks of replies, and ^12b and a click quote a block", async ()
     "So the jump you saw at 14:02 is probably the homing move, not a planning bug.",
   );
 
-  // A range: ^d-f marks three list items of the latest reply.
-  await userEvent.keyboard(" and ^d-f");
+  // A range: !d-f marks three list items of the latest reply.
+  await userEvent.keyboard(" and !d-f");
   await vi.waitFor(() =>
     expect(
       ["12d", "12e", "12f"].map((ref) => block(ref)?.hasAttribute("data-passage-target")),

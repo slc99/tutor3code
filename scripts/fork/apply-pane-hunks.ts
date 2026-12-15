@@ -2912,7 +2912,7 @@ import { usePageLinkTitles, withPageLinkTitles } from "../../panes/pageLinkTitle
       replacement: `  const shimmer = isPreparingWorktree || compacting;\n  // The fork's bottom working line (panes/BottomWorkingLine.tsx) shows this label once.\n  if (!shimmer && row.createdAt && !backgroundWorktreeSetup) return null;\n`,
     },
   ],
-  // Each block of a reply has a number in its margin, and "^12b" typed in the input becomes the
+  // Each block of a reply has a number in its margin, and "!12b" typed in the input becomes the
   // stock quote chip of that block (setting passageNumbers, FORK.md "Passage numbers").
   "r30-passage-numbers": [
     {

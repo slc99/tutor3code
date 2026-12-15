@@ -216,7 +216,7 @@ export function ReadoutSettingsRows() {
       <ReadoutSwitchRow
         settingKey="passageNumbers"
         searchId="passage-numbers"
-        description="Each block of a reply (a paragraph, a list item, a table row, a code block) has a small number in the margin, as in a printed Plato: 12b is block b of the reply to your 12th message. A click on a number quotes the block in the input. Typed in the input, ^12b becomes the same quote when a space ends it; ^b means the latest reply, ^12b-d a run of blocks and ^12 the whole reply. Off: stock."
+        description="Each block of a reply (a paragraph, a list item, a table row, a code block) has a small number in the margin, as in a printed Plato: 12b is block b of the reply to your 12th message. A click on a number quotes the block in the input. Typed in the input, !12b becomes the same quote when a space ends it; !b means the latest reply, !12b-d a run of blocks and !12 the whole reply. Off: stock."
       />
       <ReadoutSwitchRow
         settingKey="keepPromptHistory"
