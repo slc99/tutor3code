@@ -1,0 +1,15 @@
+/*
+ * Setting "Hide company logos". The model picker and the settings pages are in a portal outside the
+ * panes, and keep the logos that tell their choices apart.
+ */
+html[data-hide-provider-logos]
+  :is([data-slot="sidebar"], [data-splitpane-root], [data-slot="tooltip-popup"])
+  [data-provider-icon] {
+  display: none;
+}
+
+/* The mark holds the first column of the usage popover, so it leaves no width and keeps its place. */
+html[data-hide-provider-logos] [data-usage-account-mark] {
+  width: 0;
+  visibility: hidden;
+}

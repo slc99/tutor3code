@@ -1,0 +1,132 @@
+/*
+ * Setting "Slim chat": thin gutters, a wide column and slightly round corners. Unlayered, as panes.css is,
+ * so these rules win over the Tailwind utilities of the stock markup.
+ */
+[data-splitpane-root][data-slim-chat] {
+  --radius: 6px;
+}
+
+/* The wide value of the stock setting "Chat width". Its value "full" stays full. */
+:root:not([data-chat-width="full"]) [data-splitpane-root][data-slim-chat] {
+  --chat-content-max-width: 72rem;
+}
+
+/* The attribute repeats, to win over the gutters that panes.css gives a small pane. */
+[data-splitpane-root][data-slim-chat][data-slim-chat][data-slim-chat]
+  [data-splitpane-cell]
+  .chat-composer-lane {
+  padding-inline-start: calc(
+    env(safe-area-inset-left) + 0.5rem + var(--chat-lane-inset-start, 0px)
+  );
+  padding-inline-end: calc(env(safe-area-inset-right) + 0.5rem + var(--chat-lane-inset-end, 0px));
+}
+[data-splitpane-root][data-slim-chat][data-slim-chat][data-slim-chat]
+  [data-splitpane-cell]
+  [data-chat-canvas]
+  .messages-timeline-scroll {
+  /* Room for the message marks below. */
+  padding-inline-start: calc(
+    1rem + var(--chat-lane-inset-start, 0px) - var(--chat-timeline-gutter, 0px)
+  );
+  padding-inline-end: calc(
+    0.5rem + var(--chat-lane-inset-end, 0px) - var(--chat-timeline-gutter, 0px)
+  );
+}
+
+[data-splitpane-root][data-slim-chat] [data-slot="composer-shell"]::before,
+[data-splitpane-root][data-slim-chat] [data-slot="composer-host"],
+[data-splitpane-root][data-slim-chat] [data-slot="composer-host"]::before,
+[data-splitpane-root][data-slim-chat] [data-slot="composer-host"] .rounded-2xl,
+[data-splitpane-root][data-slim-chat] [data-user-message-bubble],
+[data-splitpane-root][data-slim-chat] .chat-markdown-codeblock {
+  border-radius: 4px;
+}
+
+/*
+ * The marks of past messages at the left edge. In a gutter below 48px stock hides them until the
+ * pointer is on an 8px strip. Here they always show, in the gutter above: 4px from the edge, and
+ * 8px wide until the pointer is near.
+ */
+@media (pointer: fine) {
+  [data-splitpane-root][data-slim-chat]
+    [data-testid="timeline-minimap"][data-persistent-gutter="false"] {
+    opacity: 1;
+  }
+  [data-splitpane-root][data-slim-chat]
+    [data-testid="timeline-minimap"][data-persistent-gutter="false"]
+    > div
+    > div {
+    /* Over the inline size that stock computes. */
+    left: 0.25rem !important;
+    width: 0.75rem !important;
+  }
+}
+
+/* The gap between the strip and the edge of the pane, 1.25rem in stock. */
+[data-splitpane-root][data-slim-chat] [data-composer-bottom-gap] {
+  height: env(safe-area-inset-bottom);
+}
+
+/*
+ * The gap between the last message and the input, 76px in stock. The row for copy, reply and the
+ * time of an answer is empty until the pointer is on the answer. It takes no height here, and
+ * shows over the end of the answer.
+ */
+@media (pointer: fine) {
+  [data-splitpane-root][data-slim-chat] .group\/assistant:has([data-message-actions]) {
+    position: relative;
+  }
+  [data-splitpane-root][data-slim-chat] [data-message-actions] {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    margin: 0;
+    padding-inline: 0.5rem;
+    background: var(--background);
+  }
+  [data-splitpane-root][data-slim-chat]
+    .group\/assistant:not(:hover, :focus-within)
+    [data-message-actions] {
+    /* Over the rule of workedTime.css, which always shows the row of a finished turn. */
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+/*
+ * The same row under a message of the user. It takes no height, and shows on hover over the empty
+ * right end of the line below. The row that has it must be above the next one to take the press.
+ */
+@media (pointer: fine) {
+  [data-splitpane-root][data-slim-chat]
+    [data-timeline-row-kind="message"]
+    > .group:has([data-user-message-bubble]) {
+    position: relative;
+  }
+  [data-splitpane-root][data-slim-chat]
+    [data-timeline-row-kind="message"]
+    > .group:has([data-user-message-bubble])
+    > .group-hover\:opacity-100 {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    width: auto;
+    background: var(--background);
+  }
+  [data-splitpane-root][data-slim-chat]
+    :has(> .messages-timeline-row-frame .group:hover [data-user-message-bubble]) {
+    z-index: 1;
+    /* The list gives each row an inline paint containment, which cuts the buttons off. */
+    contain: layout style !important;
+  }
+}
+/* A status line of the stock footer is the first child, and needs the stock room. */
+[data-splitpane-root][data-slim-chat] [aria-hidden]:first-child + [data-timeline-end-gap] {
+  height: 0.25rem;
+}
+[data-splitpane-root][data-slim-chat] :has(> [aria-hidden]:first-child + [data-timeline-end-gap]) {
+  min-height: 0;
+}
+/* The new-thread screen, whose overlay fills the pane, keeps its own layout. */
+[data-splitpane-root][data-slim-chat] [data-chat-composer-overlay="true"]:not(.inset-0) {
+  padding-top: 0.125rem;
+}

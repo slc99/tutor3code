@@ -1,0 +1,69 @@
+/*
+ * What the palette of tmuxTheme.ts cannot say: one mono font, slightly round corners, the tab bar as
+ * the tmux status line and the pane borders of ~/.tmux.conf. Unlayered, as panes.css is.
+ */
+html[data-theme-id="claude-tmux"] {
+  --font-sans:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", "Liberation Mono",
+    monospace;
+  --font-mono: var(--font-sans);
+  /* Stock takes 2px off for a small box such as a sidebar row. */
+  --radius: 6px;
+}
+html[data-theme-id="claude-tmux"]
+  :is(body, [data-slot="sidebar"], .chat-markdown, .composer-tiptap, button, input) {
+  font-family: var(--font-sans);
+}
+/* Stock adds 4px and more for a large box. */
+html[data-theme-id="claude-tmux"] :is(.rounded-xl, .rounded-2xl, .rounded-3xl) {
+  border-radius: var(--radius);
+}
+
+/* Stock shows an answer at 90% of the text color. */
+html[data-theme-id="claude-tmux"] .group\/assistant .chat-markdown {
+  color: var(--foreground);
+}
+
+/* The status line: numbered tabs (" 1:title "), the active one bright and bold. */
+html[data-theme-id="claude-tmux"] [data-pane-tabbar] {
+  height: 1.75rem;
+  background: #1e1e2e;
+  border-color: #7c6f4f;
+}
+/* With the sidebar closed, its button sits on the tab bar, so it centers on this height too. */
+html[data-theme-id="claude-tmux"]
+  [data-sidebar-state="collapsed"]:has([data-pane-tabbar])
+  [data-sidebar-control] {
+  --workspace-titlebar-control-size: 1.5rem;
+  height: 1.75rem;
+}
+/* In a narrow window the sidebar is a sheet over the page, so the button is always on the bar. */
+@media (width < 48rem) {
+  html[data-theme-id="claude-tmux"]
+    [data-sidebar-state]:has([data-pane-tabbar])
+    [data-sidebar-control] {
+    --workspace-titlebar-control-size: 1.5rem;
+    height: 1.75rem;
+  }
+}
+html[data-theme-id="claude-tmux"] [data-pane-tablist] {
+  counter-reset: pane-tab;
+}
+html[data-theme-id="claude-tmux"] [data-pane-tab] {
+  counter-increment: pane-tab;
+  background: none;
+  color: #6c7086;
+}
+html[data-theme-id="claude-tmux"] [data-pane-tab][data-active-tab="true"] {
+  color: #cdd6f4;
+  font-weight: 700;
+}
+html[data-theme-id="claude-tmux"] [data-pane-tab] [role="tab"]::before {
+  content: counter(pane-tab) ":";
+  margin-inline-end: -0.25rem;
+}
+
+/* pane-border-style. The active border has the color of the category (categories.css). */
+html[data-theme-id="claude-tmux"] [data-splitpane-grid] > .bg-border[aria-hidden] {
+  background: #7c6f4f;
+}

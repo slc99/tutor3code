@@ -1,0 +1,59 @@
+name: Tutor3 Mac build
+
+# Builds the unsigned Tutor3 .dmg for a Mac with Apple silicon and keeps it as an artifact of the
+# run. It publishes no release. Install it with scripts/fork/install-tutor3.sh.
+
+on:
+  push:
+    branches: [keyboard-first]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dmg:
+    if: github.repository == 'slc99/tutor3code'
+    # Two builds of the same app: GitHub is at times short of Apple silicon runners, and a job that
+    # gets none fails after 15 minutes. macOS 26 is the oldest that upstream builds the app on.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    # A cold build compiles the Rust helpers and downloads Electron.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: ./.github/actions/drop-checkout-credentials
+      - uses: ./.github/actions/setup-ci-deps
+      - name: Add the Rust target
+        run: rustup target add aarch64-apple-darwin
+      - name: Build the .dmg
+        # Either variable gives the app an auto-update feed. The version is the base tag, so the
+        # client reports the same version as a server on that tag.
+        run: |
+          version="$(sed 's/^v//' scripts/fork/linux-server-base)"
+          env -u GITHUB_REPOSITORY -u T3CODE_DESKTOP_UPDATE_REPOSITORY \
+            vp run dist:desktop:dmg:arm64 --build-version "$version" --output-dir release
+      - name: Check the app
+        run: |
+          mkdir "$RUNNER_TEMP/dmg"
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" release/*.dmg
+          app="$RUNNER_TEMP/dmg/Tutor3.app"
+          test "$(defaults read "$app/Contents/Info" CFBundleIdentifier)" = com.daleross.tutor3
+          test ! -e "$app/Contents/Resources/app-update.yml"
+          # An Intel runner must not leave its own native code in the app.
+          lipo "$app/Contents/MacOS/Tutor3" -verify_arch arm64
+          find "$app" -name '*.node' | grep -vE 'x64|x86|linux|win32' | while IFS= read -r module; do
+            file -b "$module" | grep -q Mach-O || continue
+            lipo "$module" -verify_arch arm64 || { echo "Not for Apple silicon: $module"; exit 1; }
+          done
+          hdiutil detach -quiet "$RUNNER_TEMP/dmg"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tutor3-dmg-${{ matrix.runner }}
+          path: release/*.dmg
+          if-no-files-found: error
+          # Long enough to reinstall an older build.
+          retention-days: 30
