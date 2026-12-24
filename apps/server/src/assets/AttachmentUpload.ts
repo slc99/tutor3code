@@ -20,6 +20,7 @@ import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 
 import {
   attachmentFileExtension,
+  CHUNKED_UPLOAD_SUFFIX,
   createPendingAttachmentId,
   parseThreadSegmentFromAttachmentId,
   PENDING_ATTACHMENT_THREAD_SEGMENT,
@@ -114,6 +115,7 @@ export const issueAttachmentUploadUrl = Effect.fn("AttachmentUpload.issueUrl")(f
     attachmentId,
     relativeUrl: `${ATTACHMENT_UPLOAD_ROUTE_PREFIX}/${encodedPayload}.${signature}`,
     expiresAt,
+    chunked: true as const,
   };
 });
 
@@ -275,6 +277,14 @@ export const deletePendingAttachment = Effect.fn("AttachmentUpload.deletePending
   }
 
   const config = yield* ServerConfig.ServerConfig;
+  const fileSystem = yield* FileSystem.FileSystem;
+  const chunkedPath = resolveAttachmentRelativePath({
+    attachmentsDir: config.attachmentsDir,
+    relativePath: `${attachmentId}${CHUNKED_UPLOAD_SUFFIX}`,
+  });
+  if (chunkedPath) {
+    yield* fileSystem.remove(chunkedPath, { force: true }).pipe(Effect.ignore);
+  }
   const attachmentPath = resolveAttachmentPathById({
     attachmentsDir: config.attachmentsDir,
     attachmentId,
@@ -283,7 +293,6 @@ export const deletePendingAttachment = Effect.fn("AttachmentUpload.deletePending
     return;
   }
 
-  const fileSystem = yield* FileSystem.FileSystem;
   yield* fileSystem.remove(attachmentPath, { force: true }).pipe(Effect.orElseSucceed(() => {}));
   yield* fileSystem.remove(`${attachmentPath}.txt`, { force: true }).pipe(Effect.ignore);
 });

@@ -252,7 +252,8 @@ describe("split/new/close terminal shortcuts", () => {
 
 describe("thread navigation helpers", () => {
   it("keeps default thread jumps off the web so the browser can switch tabs", () => {
-    const input = event({ key: "1", metaKey: true });
+    // Tutor3: the thread jumps are on Option (c15-thread-jump-alt).
+    const input = event({ key: "1", code: "Digit1", altKey: true });
     assert.isNull(
       resolveShortcutCommand(input, DEFAULT_RESOLVED_KEYBINDINGS, {
         platform: "MacIntel",
@@ -267,24 +268,16 @@ describe("thread navigation helpers", () => {
       "thread.jump.1",
     );
     assert.isFalse(
-      shouldShowThreadJumpHintsForModifiers(
-        event({ metaKey: true }),
-        DEFAULT_RESOLVED_KEYBINDINGS,
-        {
-          platform: "MacIntel",
-          context: { isDesktop: false },
-        },
-      ),
+      shouldShowThreadJumpHintsForModifiers(event({ altKey: true }), DEFAULT_RESOLVED_KEYBINDINGS, {
+        platform: "MacIntel",
+        context: { isDesktop: false },
+      }),
     );
     assert.isTrue(
-      shouldShowThreadJumpHintsForModifiers(
-        event({ metaKey: true }),
-        DEFAULT_RESOLVED_KEYBINDINGS,
-        {
-          platform: "MacIntel",
-          context: { isDesktop: true },
-        },
-      ),
+      shouldShowThreadJumpHintsForModifiers(event({ altKey: true }), DEFAULT_RESOLVED_KEYBINDINGS, {
+        platform: "MacIntel",
+        context: { isDesktop: true },
+      }),
     );
   });
 });
@@ -310,7 +303,8 @@ describe("model picker navigation helpers", () => {
         platform: "MacIntel",
         context: { isDesktop: true, modelPickerOpen: false },
       }),
-      "thread.jump.3",
+      // Tutor3: Cmd+3 with the picker closed is the tab key (c15-thread-jump-alt).
+      null,
     );
   });
 });

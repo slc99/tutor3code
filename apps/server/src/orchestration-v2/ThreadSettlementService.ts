@@ -294,7 +294,15 @@ export class ThreadSettlementServiceV2 extends Context.Service<
   }
 >()("t3/orchestration-v2/ThreadSettlementService/ThreadSettlementServiceV2") {}
 
+/**
+ * Tutor3: only the user settles a thread, so idle days and a merged pull request never do,
+ * whatever the settings say. Subagents and delegated tasks still settle when they finish. The
+ * stock tests turn the switch off to test the stock rules.
+ */
+export const tutor3AutoSettle = { off: true };
+
 function autoSettlementConfigured(settings: import("@t3tools/contracts").ServerSettings): boolean {
+  if (tutor3AutoSettle.off) return false;
   if (settings.sidebarAutoSettleOnMerge || settings.sidebarAutoSettleAfterDays !== null) {
     return true;
   }

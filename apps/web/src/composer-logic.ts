@@ -5,6 +5,7 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import type { ComposerPathSearchTarget } from "@t3tools/client-runtime/state/threads";
+import { isMacPlatform } from "@t3tools/shared/keybindings";
 import {
   serializeAssistantCitation,
   withAssistantCitationComment,
@@ -27,7 +28,13 @@ import {
 
 export type ComposerTriggerKind = "path" | "pull-request" | "slash-command" | "skill";
 export type ComposerSlashCommand = "model" | "side" | "btw" | "clear";
-export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate";
+/** Tutor3: "restart" is Ctrl+Enter on a Mac while a turn runs (c19-interrupt-send). */
+export type ComposerSubmissionIntent =
+  | "foreground"
+  | "background"
+  | "next"
+  | "alternate"
+  | "restart";
 
 export interface ComposerTrigger {
   kind: ComposerTriggerKind;
@@ -103,6 +110,19 @@ export function composerSubmissionIntentForKey(input: {
       composerRequiresModifier: composerRequiresModifier(input.sendShortcut, input.prompt ?? ""),
     }),
   });
+  // Tutor3: on a Mac, Ctrl+Enter with typed text stops the running turn and sends the text.
+  if (
+    event.key === "Enter" &&
+    event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    input.isRunning &&
+    isMacPlatform(input.platform ?? navigator.platform) &&
+    (input.prompt ?? "").trim().length > 0
+  ) {
+    return "restart";
+  }
   if (command === "composer.sendAlternate" && input.isRunning) return "alternate";
   if (command === "composer.sendBackground" && input.isDraftThread) return "background";
   if (command === "composer.sendAndNewThread" && !input.isDraftThread) return "background";

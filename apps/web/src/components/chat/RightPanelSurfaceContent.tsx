@@ -19,6 +19,7 @@ import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore"
 import type { ShortcutMatchContext } from "../../keybindings";
 import { trackRequiredChunkLoad } from "../../lib/chunkReloadGuard";
 import type { SideChatParentPanel } from "../../lib/sideChatPane";
+import { usePanePassive } from "../../panes/paneContext";
 import {
   type FileTabMode,
   type RightPanelSurface,
@@ -101,6 +102,7 @@ export function RightPanelSurfaceContent(props: {
   readonly sideChatParentPanel: SideChatParentPanel;
 }) {
   const { surface, threadRef, visible, onCloseSurface } = props;
+  const panePassive = usePanePassive();
   const gt = useGT();
   if (surface === null) return null;
   switch (surface.kind) {
@@ -153,7 +155,7 @@ export function RightPanelSurfaceContent(props: {
         <Suspense fallback={null}>
           <PullRequestDetailPanel
             getShortcutContext={props.getShortcutContext}
-            shortcutsEnabled={visible && props.activeSurfaceId === surface.id}
+            shortcutsEnabled={visible && !panePassive && props.activeSurfaceId === surface.id}
             key={`${scopedThreadKey(threadRef)}:${surface.id}`}
             environmentId={
               (surface.environmentId as EnvironmentId | undefined) ?? props.environmentId

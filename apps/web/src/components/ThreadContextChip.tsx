@@ -14,6 +14,7 @@ import { ProjectFavicon } from "./ProjectFavicon";
 import { ThreadChipHoverCard } from "./ThreadChipHoverCard";
 import { ThreadHoverCardPopup } from "./ThreadHoverCard";
 import { Tooltip, TooltipTrigger } from "./ui/tooltip";
+import { useThreadLinkMenu } from "../panes/threadLinkMenu";
 
 export function ThreadContextChip(props: {
   record: Pick<ThreadContextRecord, "environmentId" | "threadId" | "title">;
@@ -37,6 +38,7 @@ export function ThreadContextChip(props: {
   const project = useProject(projectId ? scopeProjectRef(environmentId, projectId) : null);
   const title = shell?.title?.trim() || metadata?.title.trim() || props.record.title;
   const navigate = useNavigate();
+  const onContextMenu = useThreadLinkMenu({ environmentId, threadId });
   return (
     <Tooltip>
       <TooltipTrigger
@@ -61,6 +63,7 @@ export function ThreadContextChip(props: {
                   });
                 }}
                 draggable={false}
+                {...(onContextMenu === undefined ? {} : { onContextMenu })}
               />
             }
             aria-label={gt`Thread, ${{ title }}`}

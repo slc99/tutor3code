@@ -54,6 +54,9 @@ import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ThreadSettlementService from "./ThreadSettlementService.ts";
 
+// Tutor3 turns automatic settling off; these tests cover the stock rules.
+ThreadSettlementService.tutor3AutoSettle.off = false;
+
 const NOW_MS = Date.parse("2026-06-10T12:00:00.000Z");
 const DAY_MS = 24 * 60 * 60 * 1_000;
 

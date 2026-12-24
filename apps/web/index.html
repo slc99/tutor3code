@@ -12,6 +12,8 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
       (() => {
+        // index.css gives a framed document no top safe-area inset.
+        if (window.self !== window.top) document.documentElement.dataset.framed = "true";
         const LIGHT_BACKGROUND = "#ffffff";
         const DARK_BACKGROUND = "#000000";
         const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
@@ -690,13 +692,13 @@
       if (desktopDisplayName) document.title = desktopDisplayName;
     </script>
     <!-- vite.config.ts stamps the web build's channel into this title. -->
-    <title>T3 Code</title>
+    <title>Tutor3</title>
   </head>
   <body>
     <div id="root">
       <div id="boot-shell">
-        <div id="boot-shell-card" aria-label="T3 Code splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />
+        <div id="boot-shell-card" aria-label="Tutor3 splash screen">
+          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="Tutor3" />
           <p id="boot-shell-progress" role="status" aria-live="polite"></p>
         </div>
       </div>

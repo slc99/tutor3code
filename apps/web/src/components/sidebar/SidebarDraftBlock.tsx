@@ -21,7 +21,8 @@ import { cn } from "~/lib/utils";
 import { markdownProseDirection } from "~/textDirection";
 import { useTerminalLabelsByThreadKey } from "~/state/terminalSessions";
 import { resolveSidebarRowAccessibility } from "../Sidebar.logic";
-import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
+import type { ProjectFaviconProject } from "../ProjectFavicon";
+import { DraftCategoryMark, DraftCategoryName } from "../../panes/CategoryMark";
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -29,14 +30,9 @@ import {
   type ComposerThreadDraftState,
   type DraftSessionState,
 } from "../../composerDraftStore";
-import {
-  draftPenClassName,
-  draftSurfaceClassName,
-  JUMP_HINT_SLOT_CLASS_NAME,
-  JumpHintBadge,
-  sidebarCardHeightRem,
-} from "./SidebarThreadRow";
+import { draftPenClassName, draftSurfaceClassName, sidebarCardHeightRem } from "./SidebarThreadRow";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { ThreadJumpNumber } from "../../panes/ThreadJumpNumber";
 import { resolveSidebarRowLines, type SidebarRowLayout } from "./sidebarRowLayout";
 
 /**
@@ -52,7 +48,7 @@ function draftCardHeightRem(layout: SidebarRowLayout): number {
     lines: layout,
     titleLine,
     keepLines: layout.keepLines,
-    hasContent: () => true,
+    hasContent: () => false,
   });
   const titleWraps = (["top", "middle", "bottom"] as const).some((line) =>
     layout[line].some((token) => token.id === "title" && token.form === "wrap"),
@@ -231,23 +227,12 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
           style={{ "--sidebar-card-height": props.cardHeight } as CSSProperties}
         >
           <div className="flex h-5 min-w-0 items-center gap-1.5">
-            <SquarePenIcon aria-hidden className={draftPenClassName} />
-            {props.project ? (
-              <ProjectFavicon
-                project={props.project}
-                fallbackProjects={props.projectIconFallbacks}
-                className="size-4 shrink-0"
-              />
-            ) : null}
-            <span className="min-w-0 flex-1 truncate text-xs font-medium text-secondary-label">
-              {props.projectDisplayName}
+            <DraftCategoryMark draftId={draftId} />
+            <span className="min-w-0 truncate text-xs font-medium text-secondary-label">
+              <DraftCategoryName draftId={draftId} />
             </span>
-            <span
-              className={cn(
-                "ml-auto flex h-5 min-w-5 shrink-0 items-center justify-end",
-                props.jumpLabel && JUMP_HINT_SLOT_CLASS_NAME,
-              )}
-            >
+            <SquarePenIcon aria-hidden className={draftPenClassName} />
+            <span className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-end">
               <SharedTooltipTrigger
                 render={
                   <button
@@ -265,14 +250,13 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
                   </>
                 }
               />
-              {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
             </span>
           </div>
-          <div
-            className="mt-0.5 truncate text-start text-sm font-medium text-foreground/90"
-            dir={markdownProseDirection(preview)}
-          >
-            {preview}
+          <div className="mt-0.5 flex min-w-0 items-center text-sm font-medium text-foreground/90">
+            <span className="min-w-0 truncate text-start" dir={markdownProseDirection(preview)}>
+              {preview}
+            </span>
+            <ThreadJumpNumber label={props.jumpLabel} />
           </div>
         </div>
       </div>

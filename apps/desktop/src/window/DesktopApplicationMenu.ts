@@ -17,6 +17,7 @@ import { applyLanguage, m, onLocaleChange } from "../i18n/messages.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
+import { paneMenuItems } from "./forkPaneMenu.ts";
 
 export class DesktopApplicationMenuActionError extends Schema.TaggedError<DesktopApplicationMenuActionError>()(
   "DesktopApplicationMenuActionError",
@@ -237,7 +238,7 @@ export const make = Effect.gen(function* () {
           { type: "separator" },
           {
             label: m(msg("Settings...")),
-            accelerator: "CmdOrCtrl+,",
+            accelerator: "CmdOrCtrl+Shift+,",
             click: settingsClick,
           },
           { type: "separator" },
@@ -264,7 +265,7 @@ export const make = Effect.gen(function* () {
             : [
                 {
                   label: m(msg("Settings...")),
-                  accelerator: "CmdOrCtrl+,",
+                  accelerator: "CmdOrCtrl+Shift+,",
                   click: settingsClick,
                 },
                 { type: "separator" as const },
@@ -326,6 +327,9 @@ export const make = Effect.gen(function* () {
       {
         label: m(msg({ context: "menu bar title" })`View`),
         submenu: [
+          ...paneMenuItems(environment.platform, (action) =>
+            runMenuEffect(action, dispatchMenuAction(action)),
+          ),
           /* Native reload/DevTools/zoom roles target focused guests; these commands must target the app. */
           {
             label: m(msg("Reload")),

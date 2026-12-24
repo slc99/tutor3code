@@ -39,6 +39,7 @@ const explicitHost = runnerHost && inheritedHost !== runnerHost ? undefined : in
 const host = runnerHost || explicitHost || "127.0.0.1";
 const configuredWsUrl = isSingleOriginDev ? undefined : process.env.VITE_WS_URL?.trim();
 const configuredHttpUrl = isSingleOriginDev ? undefined : process.env.VITE_HTTP_URL?.trim();
+const configuredBasePath = process.env.VITE_BASE_PATH?.trim() || undefined;
 const configuredRelayUrl = repoEnv.VITE_T3CODE_RELAY_URL?.trim() || "";
 const configuredClerkPublishableKey = repoEnv.VITE_CLERK_PUBLISHABLE_KEY?.trim() || "";
 const configuredClerkJwtTemplate = repoEnv.VITE_CLERK_JWT_TEMPLATE?.trim() || "";
@@ -175,6 +176,25 @@ const browserTestProject = {
           await page.mouse.up();
         },
       },
+    },
+  },
+} satisfies TestProjectInlineConfiguration;
+
+// The render counts of the fork's split panes. Run with `--project renders`.
+const renderScenariosProject = {
+  ...browserTestProject,
+  test: {
+    ...browserTestProject.test,
+    name: "renders",
+    include: ["test/*.renders.tsx"],
+    // A scenario mounts the whole app, which outlasts 15s on a loaded machine.
+    hookTimeout: 60_000,
+    testTimeout: 60_000,
+    setupFiles: ["./test/renderCounter.ts", ...browserTestProject.test.setupFiles],
+    browser: {
+      ...browserTestProject.test.browser,
+      // Vitest names each instance in place, so a shared array would clash with the browser project.
+      instances: [{ browser: "chromium" }],
     },
   },
 } satisfies TestProjectInlineConfiguration;
@@ -402,6 +422,7 @@ export default defineConfig(({ command, mode }) => {
       ? resolveTaggedSourceVersion(`${import.meta.dirname}/../..`, pkg.version)
       : pkg.version);
   return {
+    ...(configuredBasePath ? { base: configuredBasePath } : {}),
     run: {
       tasks: {
         // A local tsbuildinfo is leftover build state, not a typecheck input.
@@ -547,6 +568,7 @@ export default defineConfig(({ command, mode }) => {
       projects: [
         ...(namesUnitTest === false ? [] : [defineProject(unitTestProject)]),
         ...(namesBrowserTest === false ? [] : [defineProject(browserTestProject)]),
+        defineProject(renderScenariosProject),
       ],
     },
   };

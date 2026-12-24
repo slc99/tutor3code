@@ -87,6 +87,7 @@ import { Atom } from "effect/reactivity";
 import { environmentThreadDetails } from "../../state/threads";
 import { type SideThreadOpenIntent, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { openSideThread, resolveThreadOpenRoute } from "../../lib/sideChatPane";
+import { useOpenBesidePane } from "../../panes/besidePane";
 import type { useLocalDispatchState } from "./useLocalDispatchState";
 const RELATED_THREAD_SHELL_WAIT_MS = 1_000;
 
@@ -480,6 +481,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   };
   const handleStopBackgroundWorkStable = useStableCallback(handleStopBackgroundWork);
   const openRelatedThreadGenerationRef = useRef(0);
+  const openBesidePane = useOpenBesidePane();
   // A task delegated to a linked environment opens there; the default is this thread's own.
   // `intent` comes from the rows that open a subagent, and says the thread is one.
   const onOpenRelatedThread = async (
@@ -511,6 +513,15 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     const shell = readThreadShell(threadRef);
     if (shell === null ? !shellOmitsChildren && isEnvironmentLive() : shell.deletedAt != null) {
       toastManager.add({ type: "info", title: m(msg("This thread is no longer available")) });
+      return;
+    }
+    // Tutor3: in a pane, a plain click opens the thread in a new pane beside this one, which
+    // takes the focus. This thread's own parent still opens in its place.
+    if (
+      (intent === undefined || intent === "primary") &&
+      activeThread?.lineage.parentThreadId !== threadId &&
+      openBesidePane(threadRef, activeThreadRef)
+    ) {
       return;
     }
     // A subagent or side chat opens beside this thread or in its place; its own parent, like any

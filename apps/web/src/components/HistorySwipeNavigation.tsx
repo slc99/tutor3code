@@ -68,12 +68,13 @@ function lockSwipeAxis(
     return { kind: "ignored" };
   }
   // Preview contents can scroll in another document or on the server, outside this DOM.
+  // Tutor3: over the panes, history would swap the focused pane's thread.
   if (
     path.some(
       (node) =>
         node instanceof Element &&
         node.matches(
-          '[role="dialog"], [role="alertdialog"], [data-preview-panel-mode], [data-preview-viewport], [data-server-browser-surface]',
+          '[role="dialog"], [role="alertdialog"], [data-preview-panel-mode], [data-preview-viewport], [data-server-browser-surface], [data-splitpane-root]',
         ),
     )
   ) {

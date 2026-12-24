@@ -26,6 +26,7 @@ import type { ComposerControlSize } from "./ComposerControl";
 import { ComposerPermissionsSection, type RuntimeModeOption } from "./ComposerFooterControls";
 import { composerFloatingLayerProps, focusCheckedPermission } from "./composerEventScope";
 import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
+import { modelSettingWords, ModelSettingWords } from "../../panes/ModelSettingWords";
 import { DockedPickerContext } from "./ProviderModelPicker";
 import {
   getTraitsSectionVisibility,
@@ -146,7 +147,13 @@ export function describeComposerEffort(
       modelSelection,
       traits.reportedModelSelection,
     );
-  if (!word && !glyph && !fast && !display.ultracode && !contextWindow)
+  const settingWords = modelSettingWords({
+    descriptors: visibility.descriptors,
+    speedLabel: display.speedLabel,
+    labelOf: (descriptor) =>
+      getProviderOptionCurrentLabel(descriptor, modelSelection, traits.reportedModelSelection),
+  });
+  if (!word && !glyph && !fast && !display.ultracode && !contextWindow && !settingWords.length)
     return { suffix: null, detail: display.label };
   return {
     detail: display.label,
@@ -165,20 +172,22 @@ export function describeComposerEffort(
         ) : glyph ? (
           <EffortGlyph count={glyph.count} filled={glyph.filled} size={size} />
         ) : null}
-        {fast ? <FastBolt ultra={display.speedLabel === "Ultrafast"} /> : null}
-        {display.ultracode ? (
-          <WorkflowIcon aria-hidden="true" data-composer-control-icon className="size-3" />
-        ) : null}
-        {contextWindow ? (
-          <span
-            // A label, so icon-only footers drop it; compacted rows drop it before the model.
-            data-composer-control-label
-            data-composer-secondary-trait
-            className="max-w-24 truncate text-xs"
-          >
-            {contextWindow}
-          </span>
-        ) : null}
+        <ModelSettingWords words={settingWords}>
+          {fast ? <FastBolt ultra={display.speedLabel === "Ultrafast"} /> : null}
+          {display.ultracode ? (
+            <WorkflowIcon aria-hidden="true" data-composer-control-icon className="size-3" />
+          ) : null}
+          {contextWindow ? (
+            <span
+              // A label, so icon-only footers drop it; compacted rows drop it before the model.
+              data-composer-control-label
+              data-composer-secondary-trait
+              className="max-w-24 truncate text-xs"
+            >
+              {contextWindow}
+            </span>
+          ) : null}
+        </ModelSettingWords>
       </span>
     ),
   };

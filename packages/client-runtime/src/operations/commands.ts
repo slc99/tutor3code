@@ -239,6 +239,8 @@ export interface InterruptThreadTurnInput extends ThreadCommandInput {
   readonly runId?: RunId;
   readonly subagentId?: NodeId;
   readonly turnId?: string;
+  /** Tutor3: false stops the thread only, and its delegated tasks keep running. */
+  readonly stopDelegatedTasks?: boolean;
 }
 
 export interface RespondToThreadApprovalInput extends ThreadCommandInput {
@@ -1026,6 +1028,7 @@ export const interruptThreadTurn = Effect.fn("EnvironmentCommands.interruptThrea
         type: "thread.stop",
         commandId: yield* allocateCommandId(input),
         threadId,
+        ...(input.stopDelegatedTasks === false ? { stopDelegatedTasks: false } : {}),
       });
     }
   }

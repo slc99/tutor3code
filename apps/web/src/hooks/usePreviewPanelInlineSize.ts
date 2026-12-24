@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { type ResizableWidthHandlers, useResizableWidth } from "./useResizableWidth";
 import { observeResize } from "../lib/observeResize";
+import { registerEvenPanel } from "../panes/evenPanels";
 
 export interface PreviewPanelInlineSize {
   readonly width: number;
@@ -30,7 +31,7 @@ export function usePreviewPanelInlineSize(
   const [maxWidth, setMaxWidth] = useState(() =>
     getPreviewPanelMaxWidth(typeof window === "undefined" ? 1280 : window.innerWidth),
   );
-  const { width, handlers } = useResizableWidth({
+  const { width, setWidth, handlers } = useResizableWidth({
     storageKey: options.widthStorageKey ?? PREVIEW_PANEL_WIDTH_STORAGE_KEY,
     defaultWidth: options.defaultWidth ?? PREVIEW_PANEL_DEFAULT_WIDTH,
     minWidth: PREVIEW_PANEL_MIN_WIDTH,
@@ -46,6 +47,9 @@ export function usePreviewPanelInlineSize(
       setMaxWidth(getPreviewPanelMaxWidth(window.innerWidth, row?.clientWidth));
     };
     measure();
+    const stopEven = registerEvenPanel(host, () => {
+      if (row !== null) setWidth(Math.floor(row.clientWidth / 2));
+    });
     let frame = 0;
     const onResize = () => {
       if (frame !== 0) return;
@@ -57,6 +61,7 @@ export function usePreviewPanelInlineSize(
     window.addEventListener("resize", onResize);
     const stopObserving = row ? observeResize(row, measure) : undefined;
     return () => {
+      stopEven();
       window.removeEventListener("resize", onResize);
       if (frame !== 0) window.cancelAnimationFrame(frame);
       stopObserving?.();

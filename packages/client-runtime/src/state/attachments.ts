@@ -140,7 +140,10 @@ export function runAttachmentUploadCycle<E, RE, TE>(input: {
   readonly upload: AttachmentCreateUploadUrlInput;
   readonly resolveUploadUrl: (relativeUrl: string) => string | null;
   /** Sends the bytes; interrupting it aborts the transfer. */
-  readonly transport: (url: string) => Effect.Effect<void, TE>;
+  readonly transport: (
+    url: string,
+    minted: AttachmentCreateUploadUrlResult,
+  ) => Effect.Effect<void, TE>;
 }): Effect.Effect<AttachmentUploadCycleResult> {
   return Effect.uninterruptibleMask((restore) =>
     Effect.gen(function* () {
@@ -170,7 +173,7 @@ export function runAttachmentUploadCycle<E, RE, TE>(input: {
               error: new Error("The environment is not connected."),
             });
           }
-          return input.transport(url).pipe(
+          return input.transport(url, minted.value).pipe(
             Effect.as<AttachmentUploadCycleResult>({ status: "uploaded", attachmentId }),
             Effect.catch((error) =>
               Effect.succeed<AttachmentUploadCycleResult>({

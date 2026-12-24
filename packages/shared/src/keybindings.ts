@@ -10,6 +10,13 @@ import {
   type ResolvedKeybindingsConfig,
   THREAD_JUMP_KEYBINDING_COMMANDS,
 } from "@t3tools/contracts";
+import { PANE_DEFAULT_KEYBINDINGS } from "./paneKeybindings.ts";
+
+export {
+  PANE_LATE_DEFAULT_KEYBINDINGS,
+  PANE_REPLACED_KEYBINDINGS,
+  replaceOldPaneKeybindings,
+} from "./paneKeybindings.ts";
 
 export {
   createKeybindingShortcutMatcher,
@@ -151,7 +158,8 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+shift+p", command: "thread.pin", when: "!terminalFocus" },
   { key: "mod+z", command: "thread.undo", when: "!terminalFocus && !editableFocus" },
   ...THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
-    key: `mod+${index + 1}`,
+    // Tutor3: Option, so Cmd+1 to Cmd+9 can select a tab.
+    key: `alt+${index + 1}`,
     command,
     when: "!modelPickerOpen && isDesktop",
   })),
@@ -167,6 +175,7 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+shift+2", command: "usage.period.week", when: "usagePageOpen" },
   { key: "mod+shift+3", command: "usage.period.month", when: "usagePageOpen" },
   { key: "mod+shift+4", command: "usage.period.quarter", when: "usagePageOpen" },
+  ...PANE_DEFAULT_KEYBINDINGS,
 ];
 
 function normalizeKeyToken(token: string): string {

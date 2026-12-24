@@ -39,6 +39,7 @@ import { assetEnvironment } from "../state/assets";
 import { attachmentEnvironment } from "../state/attachments";
 import { readEnvironmentScope, readPreparedConnection } from "../state/session";
 import type { AttachmentUploadState, ReadyAttachmentUpload } from "./attachmentUploadState";
+import { sendAttachmentUpload, type UploadResponse } from "../panes/chunkedAttachmentUpload";
 import { m } from "../i18n/messages";
 
 const MAX_UPLOADS_PER_ENVIRONMENT = 3;
@@ -145,28 +146,24 @@ function deletePendingUpload(environmentId: EnvironmentId, attachmentId: string)
 
 function uploadBytes(input: {
   readonly url: string;
-  readonly file: File;
+  readonly body: Blob;
   readonly mimeType: string;
   readonly signal: AbortSignal;
-  readonly onProgress: (progress: number) => void;
+  readonly onLoaded: (loadedBytes: number) => void;
   readonly onTransportFailure: () => void;
-}): Promise<void> {
+}): Promise<UploadResponse> {
   const xhr = new XMLHttpRequest();
-  return new Promise<void>((resolve, reject) => {
+  return new Promise<UploadResponse>((resolve, reject) => {
     xhr.open("POST", input.url, true);
     xhr.timeout = UPLOAD_TIMEOUT_MS;
     xhr.setRequestHeader("Content-Type", input.mimeType);
     xhr.upload.addEventListener("progress", (event) => {
       if (event.lengthComputable && event.total > 0) {
-        input.onProgress(event.loaded / event.total);
+        input.onLoaded(event.loaded);
       }
     });
     xhr.addEventListener("load", () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve();
-      } else {
-        reject(new Error(m(msg`Upload rejected (${{ status: xhr.status }})`)));
-      }
+      resolve({ status: xhr.status, body: xhr.responseText ?? "" });
     });
     xhr.addEventListener("error", () => {
       input.onTransportFailure();
@@ -178,7 +175,7 @@ function uploadBytes(input: {
     });
     xhr.addEventListener("abort", () => reject(new Error(m(msg("Upload cancelled")))));
     input.signal.addEventListener("abort", () => xhr.abort(), { once: true });
-    xhr.send(input.file);
+    xhr.send(input.body);
   });
 }
 
@@ -284,17 +281,26 @@ const uploadJob = Effect.fn("WebAttachmentUploads.upload")(function* (job: Uploa
       const connection = readPreparedConnection(job.environmentId);
       return connection ? resolveAssetUrl(connection.httpBaseUrl, relativeUrl) : null;
     },
-    transport: (url) =>
+    transport: (url, minted) =>
       Effect.tryPromise({
         try: (signal) =>
-          uploadBytes({
+          sendAttachmentUpload({
             url,
             file,
-            mimeType,
+            chunked: minted.chunked === true,
             signal,
-            onTransportFailure: () => {
-              transportFailed = true;
-            },
+            send: (chunkUrl, body, onLoaded) =>
+              uploadBytes({
+                url: chunkUrl,
+                body,
+                mimeType,
+                signal,
+                onLoaded,
+                onTransportFailure: () => {
+                  transportFailed = true;
+                },
+              }),
+            rejected: (status) => new Error(m(msg`Upload rejected (${{ status }})`)),
             onProgress: (progress) => {
               const step = Math.floor(progress * 20);
               if (step === lastStep || signal.aborted) return;

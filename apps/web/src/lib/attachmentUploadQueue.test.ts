@@ -94,6 +94,7 @@ import {
   startAttachmentUpload,
   useAttachmentUploadStore,
 } from "./attachmentUploadQueue";
+import { ATTACHMENT_UPLOAD_CHUNK_BYTES } from "../panes/chunkedAttachmentUpload";
 
 type ProgressListener = (event: {
   readonly lengthComputable: boolean;
@@ -105,6 +106,8 @@ class TestXmlHttpRequest {
   static requests: TestXmlHttpRequest[] = [];
 
   status = 0;
+  responseText = "";
+  body: Blob | null = null;
   timeout = 0;
   method: string | null = null;
   url: string | null = null;
@@ -135,7 +138,9 @@ class TestXmlHttpRequest {
     this.listeners.set(event, listener);
   }
 
-  send(): void {}
+  send(body: Blob): void {
+    this.body = body;
+  }
 
   abort(): void {
     this.listeners.get("abort")?.();
@@ -145,8 +150,9 @@ class TestXmlHttpRequest {
     this.progressListener?.({ lengthComputable: true, loaded, total });
   }
 
-  complete(status = 204): void {
+  complete(status = 204, responseText = ""): void {
     this.status = status;
+    this.responseText = responseText;
     this.listeners.get("load")?.();
   }
 
@@ -569,4 +575,56 @@ describe("attachmentUploadQueue", () => {
       environmentId: firstEnvironment,
     });
   });
+
+  it.each([
+    { chunked: undefined, expected: ["pending-large"] },
+    { chunked: true, expected: ["pending-large?offset=0", "pending-large?offset=4194304"] },
+  ])(
+    "sends a large file to a server advertising chunks $chunked",
+    async ({ chunked, expected }) => {
+      mocks.runAtomCommand.mockImplementation(async (_registry, command) =>
+        command === mocks.createUploadUrl
+          ? {
+              _tag: "Success",
+              value: {
+                attachmentId: "pending-large",
+                relativeUrl: "/api/attachments/upload/pending-large",
+                expiresAt: 1,
+                ...(chunked ? { chunked } : {}),
+              },
+            }
+          : { _tag: "Success", value: undefined },
+      );
+      const bytes = new Uint8Array(ATTACHMENT_UPLOAD_CHUNK_BYTES + 3);
+      const file = new File([bytes], "large.pdf", { type: "application/pdf" });
+      const attachment: ComposerFileAttachment = {
+        ...makeFile("large"),
+        name: file.name,
+        sizeBytes: file.size,
+        file,
+      };
+      startAttachmentUpload({ environmentId: firstEnvironment, image: attachment });
+      const settled = awaitAttachmentUploads([attachment.id]);
+      for (const [index, suffix] of expected.entries()) {
+        await vi.waitFor(() => expect(TestXmlHttpRequest.requests).toHaveLength(index + 1));
+        const request = TestXmlHttpRequest.requests[index]!;
+        expect(request.url).toBe(`https://environment.test/api/attachments/upload/${suffix}`);
+        const sent = request.body!.size;
+        request.progress(sent, sent);
+        expect(readAttachmentUpload(attachment.id)).toMatchObject({
+          status: "uploading",
+          progress: (index * ATTACHMENT_UPLOAD_CHUNK_BYTES + sent) / file.size,
+        });
+        request.complete(index === expected.length - 1 ? 204 : 202, '{"offset":4194304}');
+      }
+      await settled;
+      expect(TestXmlHttpRequest.requests.map((request) => request.body!.size)).toEqual(
+        chunked ? [ATTACHMENT_UPLOAD_CHUNK_BYTES, 3] : [file.size],
+      );
+      expect(readAttachmentUpload(attachment.id)).toMatchObject({
+        status: "ready",
+        attachmentId: "pending-large",
+      });
+    },
+  );
 });
